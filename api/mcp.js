@@ -590,7 +590,7 @@ async function issueReport(which) {
     const b = await usage.readMonitorBeat();
     if (b && b.at) {
       const hrs = (Date.now() - new Date(b.at).getTime()) / 3600000;
-      const nums = ["tested", "failed", "skipped", "changed"].filter(k => b[k] !== undefined).map(k => `${{ tested: "시험", failed: "실패", skipped: "건너뜀", changed: "인자 변경" }[k]} ${b[k]}`).join(", ");
+      const nums = ["tested", "failed", "source_down", "skipped", "changed"].filter(k => b[k] !== undefined && !(k === "source_down" && !b[k])).map(k => `${{ tested: "시험", failed: "실패", source_down: "원천 장애로 차단 중", skipped: "건너뜀", changed: "인자 변경" }[k]} ${b[k]}`).join(", ");
       beatLine = `자동 점검 마지막 실행: ${kst(b.at)}${nums ? ` (${nums})` : ""}${hrs > 48 ? " — ⚠ 48시간 넘게 실행되지 않음(점검 저장소의 Actions 확인 필요)" : ""}`;
     } else beatLine = "자동 점검 실행 기록 없음";
   } catch (e) { beatLine = ""; }
