@@ -594,7 +594,16 @@ async function issueReport(which) {
       beatLine = `자동 점검 마지막 실행: ${kst(b.at)}${nums ? ` (${nums})` : ""}${hrs > 48 ? " — ⚠ 48시간 넘게 실행되지 않음(점검 저장소의 Actions 확인 필요)" : ""}`;
     } else beatLine = "자동 점검 실행 기록 없음";
   } catch (e) { beatLine = ""; }
-  const md = [`${label} — ${rows.length}건`, ...(beatLine ? [beatLine] : []), ...(countLine && which !== "closed" ? [countLine] : []), "", "| " + head.join(" | ") + " |", "|" + head.map(() => "---").join("|") + "|", ...rows.map(o => "| " + head.map(h => esc(o[h])).join(" | ") + " |")];
+  // 한전 원천 자동 차단 상태(바뀔 때마다 이력이 쌓임 — 개선 목록·밤 10시 메일에 한 줄로 보이게, 2026-12-01 사용자 결정)
+  let healthLine = "";
+  try {
+    const h = await usage.readSourceHealth("kepco");
+    if (h && h.state) {
+      const last = (h.history || [])[0];
+      healthLine = `한전 전력데이터 원천: ${h.state === "down" ? `장애 — 에이전트 도구 자동 차단 중(${kst(h.since)}부터, 12시간마다 자동 확인${h.lastProbe ? `, 마지막 확인 ${kst(h.lastProbe)}` : ""})` : `정상${last ? ` — ${kst(last.at)} 자동으로 다시 열림` : ""}`}`;
+    }
+  } catch (e) { healthLine = ""; }
+  const md = [`${label} — ${rows.length}건`, ...(beatLine ? [beatLine] : []), ...(healthLine ? [healthLine] : []), ...(countLine && which !== "closed" ? [countLine] : []), "", "| " + head.join(" | ") + " |", "|" + head.map(() => "---").join("|") + "|", ...rows.map(o => "| " + head.map(h => esc(o[h])).join(" | ") + " |")];
   if (!rows.length) md.push("", "해당하는 오류가 없습니다.");
   return { content: [{ type: "text", text: md.join("\n") }], structuredContent: { group_by: "issues", status: which, total: rows.length, rows } };
 }
