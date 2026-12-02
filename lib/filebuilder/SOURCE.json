@@ -1,9 +1,9 @@
 {
  "skill": "sys-file-builder",
- "version": "2026-11-30.1",
- "copied": "2026-11-30",
+ "version": "2026-12-02.1",
+ "copied": "2026-12-02",
  "files": {
-  "build.js": "8c373844e044626ff38b7db592bc5a8b651d84df96b83745c7799f012b4137e4",
+  "build.js": "48a8da889ef9fe9fbed9680f50d6e4cde8931f9017673a70aad7b27a4dd04b2d",
   "butterfly.js": "18e0ed129179e44956ffe7ab24c1d25660b6a21a7b756c85f3c7cd6f932a1a4a",
   "chart-spec.js": "e48944766d1be6f92fd4d248f78501d96716f341dcdfc8ce02dd55b5bedb3f78",
   "diagram.js": "3a7bc4f0d3be0d3d05e2a677b8c57317b62ab50d1a035eba18900596abbaa190",
