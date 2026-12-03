@@ -1,5 +1,5 @@
 {
- "version": "2026-12-03.2",
+ "version": "2026-12-03.3",
  "page_latest": "24.10",
  "page_published": "2026-11-30 16:09",
  "page_version": {
@@ -2090,7 +2090,8 @@
      "dart_get_company_info",
      "dart_get_financial_statement",
      "dart_get_periodic_report_item",
-     "dart_search_disclosure"
+     "dart_search_disclosure",
+     "dart_get_document_text"
     ],
     "pubdata": [
      "resolve_bizno"
@@ -2327,7 +2328,8 @@
      "dart_get_company_info",
      "dart_get_financial_statement",
      "dart_search_disclosure",
-     "dart_get_major_report_item"
+     "dart_get_major_report_item",
+     "dart_get_document_text"
     ],
     "valuation": [
      "dart_business_section"
@@ -2447,6 +2449,11 @@
      "krx_get_timeseries",
      "krx_get_stock_daily",
      "krx_list_listed"
+    ],
+    "dart": [
+     "dart_search_corp_code",
+     "dart_search_disclosure",
+     "dart_get_document_text"
     ],
     "macro": [
      "exim_get_fx",
@@ -2660,7 +2667,9 @@
     ],
     "dart": [
      "dart_search_corp_code",
-     "dart_get_company_info"
+     "dart_get_company_info",
+     "dart_search_disclosure",
+     "dart_get_document_text"
     ],
     "naver": [
      "search_naver",
@@ -2772,7 +2781,8 @@
      "dart_get_company_info",
      "dart_get_periodic_report_item",
      "dart_get_financial_statement",
-     "dart_search_disclosure"
+     "dart_search_disclosure",
+     "dart_get_document_text"
     ],
     "ip": [
      "search_all_ip"
