@@ -66,7 +66,10 @@ if (cat.agents_v2) {
     if (a.rules && /\bMCP\b|plk_|vercel/i.test(a.rules)) e2.push(`${a.id}: 규칙에 내부 서버·키 표기`);
     if (a.hub !== undefined && typeof a.hub !== "boolean") e2.push(`${a.id}: hub는 true|false`);
     // 24.11판(2026-12-04): 첨부 원본을 서버로 넘기는 에이전트(문서 번역)
-    for (const k of ["xfer", "bg"]) if (a[k] !== undefined && typeof a[k] !== "boolean") e2.push(`${a.id}: ${k}는 true|false`);
+    for (const k of ["xfer", "bg", "bg_xfer"]) if (a[k] !== undefined && typeof a[k] !== "boolean") e2.push(`${a.id}: ${k}는 true|false`);
+    if (a.bg_xfer && !a.xfer) e2.push(`${a.id}: bg_xfer는 xfer와 함께 씁니다`);
+    // 지침 줄 앞 [bg]·[!bg]는 클라우드 실행·이 창 실행에서만 쓰는 줄(페이지 24.12판이 거름, 그 전 판에는 중계 서버가 [bg] 줄을 빼고 보냄)
+    if (typeof a.rules === "string" && /^\[!?b?g?\s*\]|^\[\s*bg|^\[!\s+bg/m.test(a.rules.replace(/^\[!?bg\]/gm, ""))) e2.push(`${a.id}: 지침 줄 앞 [bg]·[!bg] 표시가 깨졌습니다`);
     if (a.page_min !== undefined && !/^\d+(\.\d+)?$/.test(String(a.page_min))) e2.push(`${a.id}: page_min은 판 번호(예: 24.11)`);
     if (a.files !== undefined && !(a.files && typeof a.files === "object" && ["read", "make", "note"].every(k => a.files[k] === undefined || (typeof a.files[k] === "string" && a.files[k].length <= 400)))) e2.push(`${a.id}: files는 {read, make, note} 400자 이내 글`);
     if (a.xfer && a.attach === false) e2.push(`${a.id}: xfer인데 첨부가 꺼져 있음`);

@@ -320,6 +320,13 @@ const CALL_TOOL = {
   }, required: ["tool"], additionalProperties: false }
 };
 // 공지는 받는 사람과 페이지에 맞는 것만 내려보낸다. audience: "all"(기본) | "v1"(옛 페이지) | "v2"(새 페이지) | 키 식별자 배열
+// 에이전트 지침의 [bg]·[!bg] 줄(클라우드 실행·이 창 실행에서만 쓰는 줄)은 페이지 24.12판부터 페이지가 고른다.
+// 그 전 판은 표시를 모르므로 [bg] 줄을 빼고 [!bg] 표시만 지워 보낸다(그 판에서는 늘 이 창에서 실행 — 2026-12-04).
+function rulesForPage(text, page) {
+  if (typeof text !== "string" || !/^\[!?bg\]/m.test(text)) return text;
+  if (page && verGte(String(page), "24.12")) return text;
+  return text.split("\n").filter(l => !l.startsWith("[bg]")).map(l => l.startsWith("[!bg]") ? l.slice(5) : l).join("\n");
+}
 function verGte(a, b) {
   const x = String(a).split("."), y = String(b).split(".");
   for (let i = 0; i < Math.max(x.length, y.length); i++) {
@@ -431,7 +438,7 @@ async function configResult(args, caller) {
   if (args && args.part === "rules") {
     const want = new Set((Array.isArray(args.agents) ? args.agents : []).map(String).slice(0, 40));
     const rules = {};
-    (CATALOG.agents_v2 || []).forEach(a => { if (want.has(a.id) && typeof a.rules === "string") rules[a.id] = a.rules; });
+    (CATALOG.agents_v2 || []).forEach(a => { if (want.has(a.id) && typeof a.rules === "string") rules[a.id] = rulesForPage(a.rules, page); });
     return {
       content: [{ type: "text", text: `에이전트 지침 ${Object.keys(rules).length}개 (설정 ${CATALOG.version}). 전체 내용은 structuredContent에 있다.` }],
       structuredContent: { version: CATALOG.version, rules }
