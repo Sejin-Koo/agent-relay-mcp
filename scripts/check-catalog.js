@@ -116,7 +116,7 @@ if (cat.agents_v2) {
       const x = cat.features.xfer;
       if (!x || typeof x !== "object" || Array.isArray(x)) e2.push("features.xfer는 객체");
       else {
-        const R = { put_part: [40000, 1000000], get_chunk: [20000, 900000], max_mb: [1, 60], max_chunks: [1, 5000] };
+        const R = { put_part: [40000, 1000000], get_chunk: [20000, 900000], small_chunk: [20000, 400000], max_mb: [1, 60], max_chunks: [1, 5000] };
         for (const [k, [lo, hi]] of Object.entries(R)) if (x[k] !== undefined && !(typeof x[k] === "number" && x[k] >= lo && x[k] <= hi)) e2.push(`features.xfer.${k}는 ${lo}~${hi} 숫자`);
         for (const k of ["put_tool", "get_tool"]) if (x[k] !== undefined && !ROUTE[x[k]]) e2.push(`features.xfer.${k}: 중계 서버에 없는 도구 ${x[k]}`);
       }
