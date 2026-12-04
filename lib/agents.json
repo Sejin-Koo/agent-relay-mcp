@@ -1,5 +1,5 @@
 {
- "version": "2026-12-04.6",
+ "version": "2026-12-04.7",
  "page_latest": "24.11",
  "page_published": "2026-12-04 16:28",
  "page_version": {
@@ -4375,6 +4375,7 @@
    "status": "live",
    "consultable": false,
    "page_min": "24.11",
+   "files": {"read": "PDF(스캔 포함) · Word(DOCX) · PowerPoint(PPTX) · Excel(XLSX) · 한글(HWPX) · 메일(EML·Outlook MSG) · HTML · 그림(PNG·JPG·TIF)", "make": "원본과 같은 형식(PDF 원본은 PDF·Word·PPT, 메일은 EML)", "note": "이 에이전트는 다른 에이전트와 달리 첨부 원본을 번역 서버의 임시 보관소로 보내 번역합니다. 작업이 끝나면 바로 지우고, 늦어도 3시간 뒤 자동으로 지워집니다. 페이지를 새로고침하면 첨부가 사라집니다."},
    "bg": false,
    "xfer": true,
    "desc": "첨부한 PDF·Word·PowerPoint·Excel·한글(HWPX)·메일 문서를 원래 쪽·표·그림 위치와 서식을 지킨 채 번역해 같은 형식의 파일로 드립니다. 스캔본과 그림 속 글자도 인식해 번역하고, 번역 없이 고칠 수 있는 Word·PPT로 바꾸기도 합니다.",

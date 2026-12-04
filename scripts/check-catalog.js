@@ -68,6 +68,7 @@ if (cat.agents_v2) {
     // 24.11판(2026-12-04): 첨부 원본을 서버로 넘기는 에이전트(문서 번역)
     for (const k of ["xfer", "bg"]) if (a[k] !== undefined && typeof a[k] !== "boolean") e2.push(`${a.id}: ${k}는 true|false`);
     if (a.page_min !== undefined && !/^\d+(\.\d+)?$/.test(String(a.page_min))) e2.push(`${a.id}: page_min은 판 번호(예: 24.11)`);
+    if (a.files !== undefined && !(a.files && typeof a.files === "object" && ["read", "make", "note"].every(k => a.files[k] === undefined || (typeof a.files[k] === "string" && a.files[k].length <= 400)))) e2.push(`${a.id}: files는 {read, make, note} 400자 이내 글`);
     if (a.xfer && a.attach === false) e2.push(`${a.id}: xfer인데 첨부가 꺼져 있음`);
     if (a.xfer && !a.page_min) e2.push(`${a.id}: xfer 에이전트는 page_min(24.11 이상)이 있어야 함(옛 사본에는 원본 보내기 도구가 없음)`);
     if (a.attach && typeof a.attach === "object") {
