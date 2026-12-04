@@ -65,6 +65,16 @@ if (cat.agents_v2) {
     (a.outlines || []).forEach(t => { if (!OUTL[t]) e2.push(`${a.id}: prompts_v2.outlines에 없는 골격 ${t}`); });
     if (a.rules && /\bMCP\b|plk_|vercel/i.test(a.rules)) e2.push(`${a.id}: 규칙에 내부 서버·키 표기`);
     if (a.hub !== undefined && typeof a.hub !== "boolean") e2.push(`${a.id}: hub는 true|false`);
+    // 24.11판(2026-12-04): 첨부 원본을 서버로 넘기는 에이전트(문서 번역)
+    for (const k of ["xfer", "bg"]) if (a[k] !== undefined && typeof a[k] !== "boolean") e2.push(`${a.id}: ${k}는 true|false`);
+    if (a.page_min !== undefined && !/^\d+(\.\d+)?$/.test(String(a.page_min))) e2.push(`${a.id}: page_min은 판 번호(예: 24.11)`);
+    if (a.xfer && a.attach === false) e2.push(`${a.id}: xfer인데 첨부가 꺼져 있음`);
+    if (a.xfer && !a.page_min) e2.push(`${a.id}: xfer 에이전트는 page_min(24.11 이상)이 있어야 함(옛 사본에는 원본 보내기 도구가 없음)`);
+    if (a.attach && typeof a.attach === "object") {
+      if (a.attach.read !== undefined && typeof a.attach.read !== "boolean") e2.push(`${a.id}: attach.read는 true|false`);
+      if (a.attach.raw_ext !== undefined && !(Array.isArray(a.attach.raw_ext) && a.attach.raw_ext.every(e => /^[a-z0-9]{1,6}$/.test(e)))) e2.push(`${a.id}: attach.raw_ext는 확장자(영소문자·숫자 1~6자) 배열`);
+      if (a.attach.note !== undefined && !(typeof a.attach.note === "string" && a.attach.note.length <= 400)) e2.push(`${a.id}: attach.note는 400자 이내 글`);
+    }
     if (a.consultable !== undefined && typeof a.consultable !== "boolean") e2.push(`${a.id}: consultable은 true|false`);
     if (a.hub === true && a.consultable !== false) e2.push(`${a.id}: 통합 에이전트(hub)는 consultable false여야 함(다른 에이전트가 되묻는 고리 방지)`);
   }
@@ -102,6 +112,15 @@ if (cat.agents_v2) {
     // 받지 못한 파일 보관(페이지 19판부터): 켜기·받으면 지우기
     // 24.1판: 질문 넘기기 단계 기록(trace), 보낸 뒤 연결 상태 다시 확인(status_after_send), 휴대폰에서 보낸 뒤 키보드 내리기(blur_after_send)
     for (const k of ["trace", "status_after_send", "blur_after_send", "hist_move", "hist_board_io"]) if (cat.features[k] !== undefined && typeof cat.features[k] !== "boolean") e2.push(`features.${k}는 true/false`);
+    if (cat.features.xfer !== undefined) {
+      const x = cat.features.xfer;
+      if (!x || typeof x !== "object" || Array.isArray(x)) e2.push("features.xfer는 객체");
+      else {
+        const R = { put_part: [40000, 1000000], get_chunk: [20000, 900000], max_mb: [1, 60], max_chunks: [1, 5000] };
+        for (const [k, [lo, hi]] of Object.entries(R)) if (x[k] !== undefined && !(typeof x[k] === "number" && x[k] >= lo && x[k] <= hi)) e2.push(`features.xfer.${k}는 ${lo}~${hi} 숫자`);
+        for (const k of ["put_tool", "get_tool"]) if (x[k] !== undefined && !ROUTE[x[k]]) e2.push(`features.xfer.${k}: 중계 서버에 없는 도구 ${x[k]}`);
+      }
+    }
     for (const k of ["hist_fold", "hist_fold_default", "bg_draft", "file_keep", "file_keep_drop_on_get"]) if (cat.features[k] !== undefined && typeof cat.features[k] !== "boolean") e2.push(`features.${k}는 true/false`);
     // 숫자 설정(페이지 14판부터, 페이지 applyNumbers와 같은 범위 — 벗어나면 페이지가 기본값을 쓴다)
     const NUMS = { hist_days: [7, 365], hist_list: [20, 300], hist_board_show: [1, 30], past_scan: [5, 100], past_read: [2000, 60000], convo_in_max: [20000, 400000], ctx_turns: [2, 40], ctx_last_max: [2000, 60000], ctx_prev_max: [500, 20000], draft_days: [1, 365], file_keep_days: [1, 90], file_keep_max: [1, 30], trace_keep_days: [1, 30], mv_hours: [1, 72] };
