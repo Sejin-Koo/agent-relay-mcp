@@ -8,8 +8,9 @@ const proposals = require("../lib/proposals");
 const usage = require("../lib/usage");
 const files = require("../lib/files");
 const move = require("../lib/move");
-// 이 서버가 직접 수행하는 도구 묶음(backends.js의 local 항목 module 이름) — 페이지 전용 파일 만들기와 대화 옮기기(24.2판)만 둔다
-const LOCAL = { files, move };
+const xfer = require("../lib/xfer");
+// 이 서버가 직접 수행하는 도구 묶음(backends.js의 local 항목 module 이름) — 페이지 전용 파일 만들기·대화 옮기기(24.2판)·번역 파일 주고받기(24.11판)만 둔다
+const LOCAL = { files, move, xfer };
 const localOf = (b) => LOCAL[b.module];
 const { coerceArgs, missingRequired } = require("../lib/coerce");
 const CATALOG = require("../lib/agents.json");
@@ -485,6 +486,14 @@ async function configResult(args, caller) {
   // 20판 이상은 page_latest로 새 판을 판단하므로, 최신 판 안내를 끄면 요청한 판을 최신으로 보낸다
   if (page && out.features && out.features.version_latest === false) out.page_latest = String(page);
   delete out.page_version; // 판별로 채운 뒤에는 보낼 필요가 없다
+  // 에이전트별 최소 판(2026-12-04): page_min이 있는 에이전트는 그 판 이상 페이지에만 보낸다(옛 사본에 없는 페이지 도구가 필요한 에이전트 — 예: 문서 번역 24.11판).
+  // 그 결과 에이전트가 하나도 없는 묶음은 묶음·목차에서도 뺀다
+  if (page && Array.isArray(out.agents_v2) && out.agents_v2.some(a => a && a.page_min)) {
+    out.agents_v2 = out.agents_v2.filter(a => !(a && a.page_min) || verGte(String(page), String(a.page_min)));
+    const used = new Set(out.agents_v2.map(a => a.group));
+    if (Array.isArray(out.groups_v2)) out.groups_v2 = out.groups_v2.filter(g => used.has(g.id));
+    if (Array.isArray(out.sections_v2)) out.sections_v2 = out.sections_v2.map(x => Object.assign({}, x, { groups: (x.groups || []).filter(g => used.has(g)) })).filter(x => x.groups.length);
+  }
   if (page && Number(page) >= 3 && Array.isArray(out.agents_v2)) {
     out.agents_v2 = out.agents_v2.map(a => { const b = Object.assign({}, a); if (typeof b.rules === "string") { b.rules_len = b.rules.length; delete b.rules; } return b; });
     out.rules_lazy = true;
