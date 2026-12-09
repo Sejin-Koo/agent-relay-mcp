@@ -314,6 +314,25 @@ if (cat.agents_v2) {
       });
     }
   }
+  // 문서 번역(doctrans)과 논문(paper)의 번역 절차는 같아야 한다(사용자 결정 2026-12-09 — 번역 에이전트를 고치면 논문 에이전트도 같이).
+  // doctrans 3~8절 ↔ paper 11-2~11-7: 절 제목·절 번호 참조·파일 넣기 첫 줄·답변 첫 줄의 서지 문구만 다르고 나머지는 글자까지 같아야 한다.
+  {
+    const dt = cat.agents_v2.find(a => a.id === "doctrans"), pp = cat.agents_v2.find(a => a.id === "paper");
+    if (dt && pp) {
+      const sec = (r, h) => { const i = r.indexOf(h); if (i < 0) return null; const j = r.indexOf("\n###", i + h.length); return r.slice(i + h.length, j < 0 ? r.length : j).replace(/^[^\n]*\n/, "").trim(); };
+      const pairs = [["### 3.", "#### 11-2."], ["### 4.", "#### 11-3."], ["### 5.", "#### 11-4."], ["### 6.", "#### 11-5."], ["### 7.", "#### 11-6."], ["### 8.", "#### 11-7."]];
+      const norm = t => t.split("\n").filter(l => !/^\[!?bg\]1\. 파일 넣기/.test(l))
+        .map(l => l.replace("- 맨 앞에 서지 한 줄(제목·저널·연도·DOI 링크)과 번역한 원문(첨부 / 무료 원문 주소·라이선스)을 적는다. 이어서 만든 파일(이름·형식),", "- 만든 파일(이름·형식),")
+          .replace(/11-6대로/g, "7절대로").replace(/11-3대로/g, "4절대로").replace(/11-5 표/g, "6절 표")).join("\n");
+      for (const [h1, h2] of pairs) {
+        const a = sec(dt.rules || "", h1), b = sec(pp.rules || "", h2);
+        if (a === null || b === null) { e2.push(`번역 절차 동기화: doctrans '${h1}' 또는 paper '${h2}' 절이 없음`); continue; }
+        if (norm(a) !== norm(b)) e2.push(`번역 절차 동기화: doctrans '${h1}'과 paper '${h2}'가 다릅니다 — 문서 번역 에이전트를 고치면 논문 에이전트 11절도 같이 고칩니다`);
+      }
+      const tu = JSON.stringify((dt.use || {}).translate || []), pu = JSON.stringify((pp.use || {}).translate || []);
+      if (tu !== pu) e2.push(`번역 절차 동기화: doctrans와 paper의 use.translate 도구 목록이 다릅니다`);
+    }
+  }
   if (e2.length) { console.error(e2.join("\n")); process.exit(1); }
   console.log(`새 페이지 설정: 에이전트 ${cat.agents_v2.length}개, 출처 ${Object.keys(src).length}개, 공지 ${(cat.notices || []).length}건 검사 통과`);
 }
