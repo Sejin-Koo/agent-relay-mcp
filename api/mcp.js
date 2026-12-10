@@ -323,6 +323,17 @@ const CALL_TOOL = {
 // 에이전트 지침의 [bg]·[!bg] 줄(클라우드 실행·이 창 실행에서만 쓰는 줄)은 페이지 24.12판부터 페이지가 고른다.
 // 그 전 판은 표시를 모르므로 [bg] 줄을 빼고 [!bg] 표시만 지워 보낸다(그 판에서는 늘 이 창에서 실행 — 2026-12-04).
 function rulesForPage(text, page) {
+  // 판별 지침 줄(2026-12-10): 에이전트 지침 줄 앞의 [p24.11]은 그 판 이상, [!p24.11]은 그 판 미만 페이지에만 보낸다(표시는 떼고).
+  // 판을 모르면(실행기 등) 최신 판으로 본다 — [p…] 줄은 남기고 [!p…] 줄은 뺀다
+  if (typeof text === "string" && /^\s*\[!?p\d/m.test(text)) {
+    text = text.split("\n").reduce((acc, l) => {
+      const m = /^(\s*)\[(!?)p(\d+(?:\.\d+)?)\]\s*/.exec(l);
+      if (!m) { acc.push(l); return acc; }
+      const ge = page ? verGte(String(page), m[3]) : true;
+      if (ge !== (m[2] === "!")) acc.push(m[1] + l.slice(m[0].length));
+      return acc;
+    }, []).join("\n");
+  }
   if (typeof text !== "string" || !/^\[!?bg\]/m.test(text)) return text;
   if (page && verGte(String(page), "24.12")) return text;
   return text.split("\n").filter(l => !l.startsWith("[bg]")).map(l => l.startsWith("[!bg]") ? l.slice(5) : l).join("\n");
