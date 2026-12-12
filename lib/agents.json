@@ -1,5 +1,5 @@
 {
- "version": "2026-12-12.1",
+ "version": "2026-12-12.2",
  "page_latest": "24.12",
  "page_published": "2026-12-04 19:20",
  "page_version": {
@@ -3265,6 +3265,7 @@
      "doc_segments",
      "doc_put",
      "doc_build",
+     "doc_preview",
      "doc_files",
      "doc_close"
     ]
@@ -4463,6 +4464,7 @@
      "doc_segments",
      "doc_put",
      "doc_build",
+     "doc_preview",
      "doc_files",
      "doc_close"
     ],
