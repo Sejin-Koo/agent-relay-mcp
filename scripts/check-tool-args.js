@@ -50,10 +50,14 @@ function texts() {
       const tool = m[1];
       if (!schema.has(tool)) continue;
       const props = (schema.get(tool).properties) || {};
+      // 목록·객체 값 안의 이름(items=[{page, bbox=…, text=…}])은 그 인자의 하위 항목이라 맨 위 인자와 대조하지 않는다
+      // (2026-12-13 — doc_patch의 items 안 bbox·text를 없는 인자로 잘못 올림)
+      let top = m[2], prev;
+      do { prev = top; top = top.replace(/\[[^\[\]]*\]|\{[^{}]*\}/g, "[]"); } while (top !== prev);
       // `이름=` 또는 `이름:` 꼴만 인자로 본다(맨 이름·값·한글 설명은 판단하지 않음)
       const re2 = /(?:^|[\s,(·/])([A-Za-z_][A-Za-z0-9_]*)\s*[=:]/g;
       let n;
-      while ((n = re2.exec(m[2]))) {
+      while ((n = re2.exec(top))) {
         const arg = n[1];
         if (/^https?$/i.test(arg)) continue;
         checked++;
