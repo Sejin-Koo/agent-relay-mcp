@@ -6,6 +6,7 @@
 const { BACKENDS, ROUTE, UPSTREAM } = require("../lib/backends");
 const proposals = require("../lib/proposals");
 const usage = require("../lib/usage");
+const imgcount = require("../lib/imgcount");
 const files = require("../lib/files");
 const move = require("../lib/move");
 const xfer = require("../lib/xfer");
@@ -533,7 +534,7 @@ const USAGE_TOOL = {
       to: { type: "string", description: "종료일 YYYY-MM-DD (기본: 오늘)" },
       user: { type: "string", description: "failures에서 이 사용자(게이트키 식별자)의 실패만 보기" },
       status: { type: "string", enum: ["open", "mine", "closed", "all"], description: "issues에서 open: 열린 항목 전체(직접 조치 필요·수정 대기·재발·확인 필요·관찰 중, 기본), mine: 사용자가 할 일만(직접 조치 필요·수정 대기), closed: 개선완료·조치불필요, all: 전체" },
-      group_by: { type: "string", enum: ["user", "user_tool", "day", "day_user", "user_page", "agent", "user_agent", "day_agent", "agent_tool", "failures", "issues", "opens", "questions", "agent_questions", "day_questions", "via", "web_paths", "day_web_paths", "web_vendor", "web_vendor_summary", "web_vendor_sources", "web_vendor_daily", "web_vendor_monthly", "web_vendor_estimate", "web_vendor_periods", "runners", "picks"], description: "집계 단위 — picks: 사용자×화면에서 고른 답변 모델(클라우드·화면 질문 수, 마지막 고른 시각, 같은 모델 실행기의 조회 기록과 대조한 판정 — 페이지 24.1판 이후분), runners: 사용자×클라우드 실행기 모델(실행기가 스스로 밝힌 모델별 조회 호출 수·사용일수·마지막 시각, 2026-11-18 이후분. 기간 중 클라우드 실행 질문이 있는데 모델 기록이 없는 사람은 '(기록 없음)' 행), web_vendor_estimate: Nimble 이번 결제 주기 사용처별 추정 금액(출처 — 계정 채팅 Nimble 커넥터 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 공공데이터·건설 서버 — × 항목 — 검색 lite·fast·읽기 등, 성공 건수 × 단가)과 추정 합계·실제 차감액·차이·fast 검색 역산 단가, web_vendor_periods: Nimble 결제 주기별 추정 vs 실제(주기마다 쌓아 단가를 다듬음), web_vendor_daily: Tavily·Nimble 날짜별 사용(지난달 1일부터 — Nimble은 회사 일별 집계 UTC, Tavily는 매일 저장한 누적값의 전날 대비 차, 저장 시작 전 날짜는 비어 있음), web_vendor_monthly: 월별 합계(최근 3개월 — Tavily는 그 달 마지막 저장값, Nimble은 회사 월 합계, 커넥터 직접·전용 키·본인 키 구분), web_vendor_summary: Tavily·Nimble 서비스별 이번 달(1일~오늘) 사용·무료 제공(Tavily 매월 1,000)·Nimble 선불 충전 잔액·결제 주기 사용액·주기 끝 예상 사용액·누적 요청·월말 추정, web_vendor_sources: 같은 달의 출처별 내역(계정 채팅 커넥터 직접 호출 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 본인 키 서버 / 미분류 — 더하면 계정 전체), web_vendor: Tavily·Nimble 회사가 집계한 이번 달 사용량(계정 전체 / 웹 도구 서버 전용 키 / 그 밖 — 계정 채팅에서 Tavily·Nimble 커넥터를 직접 부른 것 등. Tavily는 크레딧, Nimble은 요청 수. from·to는 쓰지 않음), web_paths: 사용자×경로(계정 커넥터/업무 에이전트)별 웹 도구 호출과 Tavily·Nimble 외부 요청 수(웹 도구 서버 기록, 2026-11-07 이후분), day_web_paths: 날짜×경로별 같은 값, questions: 사용자×에이전트 질문 수(화면·클라우드 실행 구분, 페이지 17판 이후분 — 통합 질문과 개별 에이전트 중 어디에 묻는지 보는 용도), agent_questions: 에이전트별 질문 수·질문한 사용자 수, day_questions: 날짜×에이전트 질문 수, via: 맡긴 에이전트(주로 통합 질문)×맡은 에이전트별 조회 호출(맡은 에이전트 집계와 중복), opens: 사용자×페이지 버전별로 페이지를 연 기록(처음·마지막 연 날, 연 날수, 설정 받기 횟수 — 질문하지 않고 열어만 본 사본도 나옴, 2026-11-06 배포 이후분. 기간 중 연 기록이 없는 사람은 최근 90일 도구 호출 기록에서 마지막으로 쓴 판을 근거 '도구 호출'로 보탬(판 번호 없는 옛 호출뿐이면 '판 확인 불가'), 둘 다 없으면 '기록 없음' 행), issues: 실패 원인별 묶음(상태 확인 필요·재발·개선완료·조치불필요, status로 거름), failures: 실패한 호출 한 건씩(시각·사용자·에이전트·도구·소요·오류 문구·인자 요약, 2026-11-02 배포 이후 실패분부터), user: 사용자별(기본), user_tool: 사용자×도구, day: 날짜별, day_user: 날짜×사용자, user_page: 사용자×페이지 버전(v1 = 옛 페이지), agent: 에이전트별, user_agent: 사용자×에이전트, day_agent: 날짜×에이전트, agent_tool: 에이전트×도구(에이전트 구분은 에이전트 id를 함께 보내는 페이지 사본부터 기록되고, 그 전 호출은 (미구분))" }
+      group_by: { type: "string", enum: ["user", "user_tool", "day", "day_user", "user_page", "agent", "user_agent", "day_agent", "agent_tool", "failures", "issues", "opens", "questions", "agent_questions", "day_questions", "via", "web_paths", "day_web_paths", "web_vendor", "web_vendor_summary", "web_vendor_sources", "web_vendor_daily", "web_vendor_monthly", "web_vendor_estimate", "web_vendor_periods", "runners", "picks", "images", "day_images"], description: "집계 단위 — images: 사용자×경로(업무 에이전트/계정)×에이전트×도구별로 도구 결과에 붙은 그림(쪽 그림·문서 안 그림·Office 화면 등) 장수와 추정 토큰(28×28 화소 = 1토큰, 고해상도 단계 기준 장당 최대 4,784 — 표준 단계 모델이면 장당 최대 1,568), 업무 에이전트는 중계 서버가 relay_call 결과에서, 계정은 웹 읽기·Office 화면 확인·번역 서버가 자기 결과에서 셈(2026-12-13 이후분), day_images: 날짜×경로별 같은 값, picks: 사용자×화면에서 고른 답변 모델(클라우드·화면 질문 수, 마지막 고른 시각, 같은 모델 실행기의 조회 기록과 대조한 판정 — 페이지 24.1판 이후분), runners: 사용자×클라우드 실행기 모델(실행기가 스스로 밝힌 모델별 조회 호출 수·사용일수·마지막 시각, 2026-11-18 이후분. 기간 중 클라우드 실행 질문이 있는데 모델 기록이 없는 사람은 '(기록 없음)' 행), web_vendor_estimate: Nimble 이번 결제 주기 사용처별 추정 금액(출처 — 계정 채팅 Nimble 커넥터 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 공공데이터·건설 서버 — × 항목 — 검색 lite·fast·읽기 등, 성공 건수 × 단가)과 추정 합계·실제 차감액·차이·fast 검색 역산 단가, web_vendor_periods: Nimble 결제 주기별 추정 vs 실제(주기마다 쌓아 단가를 다듬음), web_vendor_daily: Tavily·Nimble 날짜별 사용(지난달 1일부터 — Nimble은 회사 일별 집계 UTC, Tavily는 매일 저장한 누적값의 전날 대비 차, 저장 시작 전 날짜는 비어 있음), web_vendor_monthly: 월별 합계(최근 3개월 — Tavily는 그 달 마지막 저장값, Nimble은 회사 월 합계, 커넥터 직접·전용 키·본인 키 구분), web_vendor_summary: Tavily·Nimble 서비스별 이번 달(1일~오늘) 사용·무료 제공(Tavily 매월 1,000)·Nimble 선불 충전 잔액·결제 주기 사용액·주기 끝 예상 사용액·누적 요청·월말 추정, web_vendor_sources: 같은 달의 출처별 내역(계정 채팅 커넥터 직접 호출 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 본인 키 서버 / 미분류 — 더하면 계정 전체), web_vendor: Tavily·Nimble 회사가 집계한 이번 달 사용량(계정 전체 / 웹 도구 서버 전용 키 / 그 밖 — 계정 채팅에서 Tavily·Nimble 커넥터를 직접 부른 것 등. Tavily는 크레딧, Nimble은 요청 수. from·to는 쓰지 않음), web_paths: 사용자×경로(계정 커넥터/업무 에이전트)별 웹 도구 호출과 Tavily·Nimble 외부 요청 수(웹 도구 서버 기록, 2026-11-07 이후분), day_web_paths: 날짜×경로별 같은 값, questions: 사용자×에이전트 질문 수(화면·클라우드 실행 구분, 페이지 17판 이후분 — 통합 질문과 개별 에이전트 중 어디에 묻는지 보는 용도), agent_questions: 에이전트별 질문 수·질문한 사용자 수, day_questions: 날짜×에이전트 질문 수, via: 맡긴 에이전트(주로 통합 질문)×맡은 에이전트별 조회 호출(맡은 에이전트 집계와 중복), opens: 사용자×페이지 버전별로 페이지를 연 기록(처음·마지막 연 날, 연 날수, 설정 받기 횟수 — 질문하지 않고 열어만 본 사본도 나옴, 2026-11-06 배포 이후분. 기간 중 연 기록이 없는 사람은 최근 90일 도구 호출 기록에서 마지막으로 쓴 판을 근거 '도구 호출'로 보탬(판 번호 없는 옛 호출뿐이면 '판 확인 불가'), 둘 다 없으면 '기록 없음' 행), issues: 실패 원인별 묶음(상태 확인 필요·재발·개선완료·조치불필요, status로 거름), failures: 실패한 호출 한 건씩(시각·사용자·에이전트·도구·소요·오류 문구·인자 요약, 2026-11-02 배포 이후 실패분부터), user: 사용자별(기본), user_tool: 사용자×도구, day: 날짜별, day_user: 날짜×사용자, user_page: 사용자×페이지 버전(v1 = 옛 페이지), agent: 에이전트별, user_agent: 사용자×에이전트, day_agent: 날짜×에이전트, agent_tool: 에이전트×도구(에이전트 구분은 에이전트 id를 함께 보내는 페이지 사본부터 기록되고, 그 전 호출은 (미구분))" }
     },
     additionalProperties: false
   },
@@ -830,6 +831,29 @@ async function pickReport(from, to) {
   const title = `화면에서 고른 모델 ${from} ~ ${to} (한국시간, 페이지 24.1판 이후분) — '같은 모델 실행기 조회'는 실행기가 스스로 밝힌 모델(runners)과 같은 모델의 조회 호출 수. 클라우드 질문이 있는데 0이면 고른 모델의 실행기가 없어 다른 실행기로 돌았을 수 있음(실행기가 조회 없이 답한 경우도 0)`;
   return mdTable(title, head, out, { from, to, group_by: "picks", rows: out });
 }
+// 그림 사용(쪽 그림 등) — 장수·추정 토큰, 업무 에이전트(에이전트별)와 계정(서버 도구별)
+async function imageReport(from, to, by) {
+  const rows = await usage.readImages(from, to);
+  const names = await usage.readNames();
+  const CH = { agent: "업무 에이전트", account: "계정" };
+  const agg = new Map();
+  for (const r of rows) {
+    const key = by === "images" ? [r.caller, r.channel, r.agent, r.tool] : [r.date, r.channel];
+    const id = key.join("\u0000");
+    let a = agg.get(id); if (!a) { a = { key, n: 0, tok: 0 }; agg.set(id, a); }
+    a.n += r.n; a.tok += r.tok;
+  }
+  const out = [...agg.values()].map(a => {
+    const o = {};
+    if (by === "images") { o["사용자"] = a.key[0]; o["사용자명"] = names[a.key[0]] || ""; o["경로"] = CH[a.key[1]] || a.key[1]; o["에이전트"] = a.key[2]; o["도구"] = a.key[3]; }
+    else { o["날짜"] = a.key[0]; o["경로"] = CH[a.key[1]] || a.key[1]; }
+    o["그림 장수"] = a.n; o["추정 토큰"] = a.tok; o["장당 평균 토큰"] = a.n ? Math.round(a.tok / a.n) : 0;
+    return o;
+  }).sort((x, y) => (by === "images" ? y["추정 토큰"] - x["추정 토큰"] : (x["날짜"] < y["날짜"] ? -1 : x["날짜"] > y["날짜"] ? 1 : 0)));
+  const head = (by === "images" ? ["사용자", "사용자명", "경로", "에이전트", "도구"] : ["날짜", "경로"]).concat(["그림 장수", "추정 토큰", "장당 평균 토큰"]);
+  const title = `그림 사용 ${from} ~ ${to} (한국시간, ${by} 기준) — 도구 결과에 붙은 그림 장수와 추정 토큰(28×28 화소 = 1토큰, 장당 최대 4,784 — 모델이 표준 단계면 장당 최대 1,568). 업무 에이전트는 중계 서버 relay_call 결과, 계정은 웹 읽기·Office 화면 확인·번역 서버 결과에서 셈(작업 공간에서 파일을 직접 연 것은 빠짐). 2026-12-13 이후분`;
+  return mdTable(title, head, out, { from, to, group_by: by, rows: out });
+}
 // 웹 도구 서버의 경로별 기록 — 계정 커넥터와 업무 에이전트를 나눠 웹 도구 호출과 Tavily·Nimble 외부 요청 수를 본다
 async function webPathReport(from, to, by) {
   const rows = await usage.readWebPaths(from, to);
@@ -904,6 +928,7 @@ async function usageReport(args) {
   if (by === "opens") return openReport(from, to);
   if (["questions", "agent_questions", "day_questions", "via"].includes(by)) return questionReport(from, to, by);
   if (by === "web_paths" || by === "day_web_paths") return webPathReport(from, to, by);
+  if (by === "images" || by === "day_images") return imageReport(from, to, by);
   if (by === "runners") return runnerReport(from, to);
   if (by === "picks") return pickReport(from, to);
   if (/^web_vendor/.test(by)) return webVendorReport(by);
@@ -1152,6 +1177,8 @@ async function callTool(params, caller, page, viaPage, agent) {
     }
     const ag = a.agent ? String(a.agent).slice(0, 40) : "";
     const res = await callTool({ name: inner, arguments: innerArgs || {} }, caller, page, true, ag);
+    // 결과에 붙은 그림(쪽 그림 등) 장수·추정 토큰 — 사용자×에이전트×도구(2026-12-13)
+    if (res && res.result && Array.isArray(res.result.content) && usage.configured()) await imgcount.record(usage.pipeline, usage.kstDate(), caller, "agent", ag || "(미구분)", inner, res.result.content, usage.RETENTION_DAYS * 86400);
     if (a.via) await usage.recordVia(caller, String(a.via), ag, !!(res && res.result && !res.result.isError));
     if (a.rm) await usage.recordRunner(caller, String(a.rm));
     return res;
