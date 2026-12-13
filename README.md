@@ -181,3 +181,5 @@ Vercel 함수 로그의 `[call] caller=… tool=…` 줄은 무료 요금제에�
 ## 배포
 
 main 브랜치에 push하면 Vercel이 운영 배포를 자동으로 만든다(2026-10-16 Git 연결).
+
+- **Office 화면 확인 서버 1.5.0 대체 변환(2026-12-13).** office-render-mcp가 마이크로소프트 변환 실패 시 LibreOffice로 대신 그리게 되어, 파일 확인 단계(`file_render`)는 `fallback: false`로 불러 Office 화면으로만 판정하고(실패하면 전처럼 실패), 번역 결과 확인(`doc_office`)은 대체 그림이면 'Office 화면이 아님 — Office 화면 확인 못 함(LibreOffice로 대신 봄)'으로 밝히게 했다.
