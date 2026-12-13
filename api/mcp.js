@@ -1178,7 +1178,7 @@ async function callTool(params, caller, page, viaPage, agent) {
     const ag = a.agent ? String(a.agent).slice(0, 40) : "";
     const res = await callTool({ name: inner, arguments: innerArgs || {} }, caller, page, true, ag);
     // 결과에 붙은 그림(쪽 그림 등) 장수·추정 토큰 — 사용자×에이전트×도구(2026-12-13)
-    if (res && res.result && Array.isArray(res.result.content) && usage.configured()) await imgcount.record(usage.pipeline, usage.kstDate(), caller, "agent", ag || "(미구분)", inner, res.result.content, usage.RETENTION_DAYS * 86400);
+    if (res && res.result && Array.isArray(res.result.content) && usage.configured() && !isMonitor(caller)) await imgcount.record(usage.pipeline, usage.kstDate(), caller, "agent", ag || "(미구분)", inner, res.result.content, usage.RETENTION_DAYS * 86400);
     if (a.via) await usage.recordVia(caller, String(a.via), ag, !!(res && res.result && !res.result.isError));
     if (a.rm) await usage.recordRunner(caller, String(a.rm));
     return res;
