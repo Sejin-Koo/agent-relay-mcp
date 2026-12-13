@@ -836,6 +836,9 @@ async function imageReport(from, to, by) {
   const rows = await usage.readImages(from, to);
   const names = await usage.readNames();
   const CH = { agent: "업무 에이전트", account: "계정" };
+  // 계정 경로는 에이전트 칸에 그림을 돌려준 서버 이름이 들어간다
+  const SRV = { "web-reader": "웹 읽기 서버", "office-render": "Office 화면 확인 서버", "translate-layout": "번역 서버" };
+  const imgAgName = id => { const ag = ((CATALOG && CATALOG.agents_v2) || []).find(x => x.id === id); return ag ? ag.name : ""; };
   const agg = new Map();
   for (const r of rows) {
     const key = by === "images" ? [r.caller, r.channel, r.agent, r.tool] : [r.date, r.channel];
@@ -845,12 +848,12 @@ async function imageReport(from, to, by) {
   }
   const out = [...agg.values()].map(a => {
     const o = {};
-    if (by === "images") { o["사용자"] = a.key[0]; o["사용자명"] = names[a.key[0]] || ""; o["경로"] = CH[a.key[1]] || a.key[1]; o["에이전트"] = a.key[2]; o["도구"] = a.key[3]; }
+    if (by === "images") { o["사용자"] = a.key[0]; o["사용자명"] = names[a.key[0]] || a.key[0]; o["경로"] = CH[a.key[1]] || a.key[1]; o["에이전트"] = a.key[2]; o["에이전트명"] = a.key[1] === "agent" ? (imgAgName(a.key[2]) || a.key[2]) : (SRV[a.key[2]] || a.key[2]); o["도구"] = a.key[3]; }
     else { o["날짜"] = a.key[0]; o["경로"] = CH[a.key[1]] || a.key[1]; }
     o["그림 장수"] = a.n; o["추정 토큰"] = a.tok; o["장당 평균 토큰"] = a.n ? Math.round(a.tok / a.n) : 0;
     return o;
   }).sort((x, y) => (by === "images" ? y["추정 토큰"] - x["추정 토큰"] : (x["날짜"] < y["날짜"] ? -1 : x["날짜"] > y["날짜"] ? 1 : 0)));
-  const head = (by === "images" ? ["사용자", "사용자명", "경로", "에이전트", "도구"] : ["날짜", "경로"]).concat(["그림 장수", "추정 토큰", "장당 평균 토큰"]);
+  const head = (by === "images" ? ["사용자명", "경로", "에이전트명", "도구"] : ["날짜", "경로"]).concat(["그림 장수", "추정 토큰", "장당 평균 토큰"]);
   const title = `그림 사용 ${from} ~ ${to} (한국시간, ${by} 기준) — 도구 결과에 붙은 그림 장수와 추정 토큰(28×28 화소 = 1토큰, 장당 최대 4,784 — 모델이 표준 단계면 장당 최대 1,568). 업무 에이전트는 중계 서버 relay_call 결과, 계정은 웹 읽기·Office 화면 확인·번역 서버 결과에서 셈(작업 공간에서 파일을 직접 연 것은 빠짐). 2026-12-13 이후분`;
   return mdTable(title, head, out, { from, to, group_by: by, rows: out });
 }
