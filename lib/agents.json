@@ -1,5 +1,5 @@
 {
- "version": "2026-12-15.1",
+ "version": "2026-12-16.1",
  "page_latest": "25",
  "page_published": "2026-12-12 22:10",
  "page_version": {
@@ -1399,6 +1399,12 @@
  "agents_v2": [
   {
    "id": "hub",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -1471,6 +1477,12 @@
   },
   {
    "id": "company",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -1656,6 +1668,12 @@
   },
   {
    "id": "dart",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -1768,6 +1786,12 @@
   },
   {
    "id": "valuation",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -1907,6 +1931,12 @@
   },
   {
    "id": "acct",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -2022,6 +2052,12 @@
   },
   {
    "id": "legal",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -2164,6 +2200,12 @@
   },
   {
    "id": "contract",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -2268,6 +2310,12 @@
   },
   {
    "id": "industry",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -2623,6 +2671,12 @@
   },
   {
    "id": "bid",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -2746,6 +2800,12 @@
   },
   {
    "id": "rfp",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -2881,6 +2941,12 @@
   },
   {
    "id": "opinion",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -3078,6 +3144,12 @@
   },
   {
    "id": "newdrug",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -3207,6 +3279,12 @@
   },
   {
    "id": "paper",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "group": "pharma",
    "name": "논문 검색 · 번역",
    "short": "논문",
@@ -3335,6 +3413,12 @@
   },
   {
    "id": "drug",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -3457,6 +3541,12 @@
   },
   {
    "id": "hff",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -3638,6 +3728,9 @@
      "doc",
      "zip"
     ],
+    "raw_ext": [
+     "doc"
+    ],
     "folder": true
    },
    "consult": [],
@@ -3648,6 +3741,12 @@
   },
   {
    "id": "pipeline",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -3753,6 +3852,12 @@
   },
   {
    "id": "contractor",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -3881,6 +3986,12 @@
   },
   {
    "id": "onbid",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -3977,6 +4088,12 @@
   },
   {
    "id": "realprice",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -4079,6 +4196,12 @@
   },
   {
    "id": "vehicle",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -4171,6 +4294,12 @@
   },
   {
    "id": "tradearea",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -4281,6 +4410,12 @@
   },
   {
    "id": "franchise",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
@@ -4376,6 +4511,12 @@
   },
   {
    "id": "trademark",
+   "attach": {
+    "raw_ext": [
+     "ppt",
+     "doc"
+    ]
+   },
    "xfer": true,
    "bg_xfer": true,
    "xfer_optional": true,
