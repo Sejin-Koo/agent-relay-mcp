@@ -1,7 +1,7 @@
 {
- "version": "2026-12-19.1",
+ "version": "2026-12-19.2",
  "page_latest": "25.2",
- "page_published": "2026-12-19 00:10",
+ "page_published": "2026-12-19 00:50",
  "page_version": {
   "_설명": "머리글 판 번호 — 19판 이하 사본용(서버가 판별로 채움, api/mcp.js applyPageVersion). 20판부터는 페이지가 page_latest와 ui_v2.msgs ver_*로 직접 그린다. 자리표시 {page}·{latest}·{url}(ui_v2.version_url). 원본을 새 판으로 게시하면 page_latest를 올리고 설정 version도 올린다",
   "native_min": "20",
@@ -1031,6 +1031,8 @@
  "msgs": {
    "att_raw": "원본",
    "att_sent": "보냄",
+   "att_err_raw": "원본 {size} · 보낼 때 서버에서 읽음",
+   "att_err_raw_tip": "이 화면(브라우저)에서는 미리 읽지 못했지만, 질문을 보내면 원본을 작업 서버에 올려 클라우드에서 읽습니다.",
    "bg_why_agent": "이 에이전트는 파일을 주고받기 때문에 지금 답변은 끝날 때까지 이 창을 열어 두셔야 합니다.",
    "xfer_put_step": "첨부 원본 보내기",
    "xfer_put_again": "이미 보냄",
