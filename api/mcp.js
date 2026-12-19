@@ -631,7 +631,16 @@ async function issueReport(which) {
       healthLine = `한전 전력데이터 원천: ${h.state === "down" ? `장애 — 에이전트 도구 자동 차단 중(${kst(h.since)}부터, 12시간마다 자동 확인${h.lastProbe ? `, 마지막 확인 ${kst(h.lastProbe)}` : ""})` : `정상${last ? ` — ${kst(last.at)} 자동으로 다시 열림` : ""}`}`;
     }
   } catch (e) { healthLine = ""; }
-  const md = [`${label} — ${rows.length}건`, ...(beatLine ? [beatLine] : []), ...(healthLine ? [healthLine] : []), ...(countLine && which !== "closed" ? [countLine] : []), "", "| " + head.join(" | ") + " |", "|" + head.map(() => "---").join("|") + "|", ...rows.map(o => "| " + head.map(h => esc(o[h])).join(" | ") + " |")];
+  // 결과 확인 점검·결함 탐색 유형별 성적 한 줄(최근 14일 — 실패가 있는 유형만, 2026-12-19)
+  let tallyLine = "";
+  try {
+    const t = await usage.readTally(14);
+    if (t.rows.length) {
+      const bad = t.rows.filter(r => r.fail);
+      tallyLine = `결과 확인·결함 탐색(최근 14일, 유형 ${t.rows.length}개): ` + (bad.length ? bad.slice(0, 8).map(r => `${r.type} 실패 ${r.fail}/${r.ok + r.fail}`).join(" · ") + (bad.length > 8 ? ` 외 ${bad.length - 8}개` : "") : "실패 없음") + " — 자세히 relay_monitor {action:\"tallies\"}";
+    }
+  } catch (e) { tallyLine = ""; }
+  const md = [`${label} — ${rows.length}건`, ...(beatLine ? [beatLine] : []), ...(tallyLine ? [tallyLine] : []), ...(healthLine ? [healthLine] : []), ...(countLine && which !== "closed" ? [countLine] : []), "", "| " + head.join(" | ") + " |", "|" + head.map(() => "---").join("|") + "|", ...rows.map(o => "| " + head.map(h => esc(o[h])).join(" | ") + " |")];
   if (!rows.length) md.push("", "해당하는 오류가 없습니다.");
   return { content: [{ type: "text", text: md.join("\n") }], structuredContent: { group_by: "issues", status: which, total: rows.length, rows } };
 }
@@ -661,7 +670,7 @@ const MONITOR_TOOL = {
   inputSchema: {
     type: "object",
     properties: {
-      action: { type: "string", enum: ["report", "beat", "expire", "propose", "proposals", "proposal_set"], description: "report: 문제 1건 기록, beat: 점검 완료 기록, expire: 관찰 중 원인 정리(표시 뒤 days일 재발 없으면 종료, 재발했으면 확인 필요로 되돌림), propose: 개선 제안 등록(같은 kind·target·key면 '다시 확인됨'으로 갱신, 사용자가 삭제한 제안은 다시 올리지 않음), proposals: 제안 목록(status — open(기본: pending·approved·carded)·all·쉼표 목록)과 메일용 서명 링크(approve_url·reject_url·approve_all_url, 30일), proposal_set: 제안 상태 변경(id·status: approved·carded·applied·rejected·pending, note·link)" },
+      action: { type: "string", enum: ["report", "beat", "expire", "propose", "proposals", "proposal_set", "tally", "tallies"], description: "tally: 결과 확인 점검·결함 탐색 1건의 성적 기록(source·type·id·ok·note), tallies: 최근 days일 유형별 성적(기본 14일 — 7일 넘게 실패 없는 유형은 '줄일 후보'), report: 문제 1건 기록, beat: 점검 완료 기록, expire: 관찰 중 원인 정리(표시 뒤 days일 재발 없으면 종료, 재발했으면 확인 필요로 되돌림), propose: 개선 제안 등록(같은 kind·target·key면 '다시 확인됨'으로 갱신, 사용자가 삭제한 제안은 다시 올리지 않음), proposals: 제안 목록(status — open(기본: pending·approved·carded)·all·쉼표 목록)과 메일용 서명 링크(approve_url·reject_url·approve_all_url, 30일), proposal_set: 제안 상태 변경(id·status: approved·carded·applied·rejected·pending, note·link)" },
       kind: { type: "string", enum: ["skill", "agent", "server", "other"], description: "propose — 제안 종류(skill 계정 스킬, agent 에이전트 지침·공통 규칙, server 서버 코드)" },
       target: { type: "string", description: "propose — 대상(스킬 이름, agents_v2.<id>.rules, prompts_v2.report, 저장소 이름 등)" },
       key: { type: "string", description: "propose — 같은 제안을 가리키는 짧은 이름(표현이 달라도 같은 제안이면 같은 key — 기존 목록을 보고 맞춘다)" },
@@ -675,7 +684,10 @@ const MONITOR_TOOL = {
       tool: { type: "string", description: "report — 문제가 난 도구 이름" },
       err: { type: "string", description: "report — 문제 문구(같은 문구면 한 원인으로 묶임)" },
       detail: { type: "string", description: "report — 자세한 내용(바뀐 인자 등, 300자까지)" },
-      summary: { type: "object", description: "beat — {tested, failed, skipped, changed, weekly} 같은 숫자 요약" }
+      summary: { type: "object", description: "beat — {tested, failed, skipped, changed, weekly} 같은 숫자 요약" },
+      source: { type: "string", description: "tally — probe(자동 점검 결과 확인)·explore(결함 탐색)" },
+      type: { type: "string", description: "tally — 유형 이름(예: 형식-RTF, 첨부만-있는-게시물, 조용한-0건)" },
+      ok: { type: "boolean", description: "tally — 통과 여부" }
     },
     required: ["action"],
     additionalProperties: false
@@ -1128,11 +1140,22 @@ async function callTool(params, caller, page, viaPage, agent) {
         const r = await usage.expireWatching(a.days);
         return { result: { content: [{ type: "text", text: `관찰 중 정리: 종료 ${r.closed.length}건, 재발로 되돌림 ${r.reopened.length}건(기준 ${r.days}일)` }], structuredContent: r } };
       }
+      if (a.action === "tally") {
+        if (!a.type || typeof a.ok !== "boolean") throw new Error("tally에는 type·ok(true/false)가 필요합니다");
+        await usage.recordTally({ source: a.source, type: a.type, id: a.id, ok: a.ok, note: a.note });
+        return { result: { content: [{ type: "text", text: "성적을 기록했습니다." }], structuredContent: { ok: true } } };
+      }
+      if (a.action === "tallies") {
+        const t = await usage.readTally(a.days || 14);
+        const lines = t.rows.map(r => `- [${r.source === "explore" ? "탐색" : "결과 확인"}] ${r.type}: 통과 ${r.ok} · 실패 ${r.fail}(${r.run_days}일 실행${r.last_fail ? `, 마지막 실패 ${r.last_fail}` : ""})${r.days_without_fail >= 7 && r.run_days >= 7 ? " — 7일 넘게 실패 없음(주 1회로 줄일 후보)" : ""}`);
+        const fl = t.fails.slice(0, 20).map(f => `  · ${String(f.at).slice(0, 10)} [${f.source}] ${f.type} ${f.id}${f.note ? ` — ${f.note}` : ""}`);
+        return { result: { content: [{ type: "text", text: lines.length ? `유형별 성적(최근 ${t.days}일)\n${lines.join("\n")}${fl.length ? `\n최근 실패\n${fl.join("\n")}` : ""}` : `최근 ${t.days}일 성적 기록 없음` }], structuredContent: t } };
+      }
       if (a.action === "beat") {
         await usage.setMonitorBeat(Object.assign({ at: new Date().toISOString(), caller }, (a.summary && typeof a.summary === "object") ? a.summary : {}));
         return { result: { content: [{ type: "text", text: "점검 완료를 기록했습니다." }], structuredContent: { ok: true } } };
       }
-      throw new Error("action은 report·beat·expire·propose·proposals·proposal_set 중 하나여야 합니다");
+      throw new Error("action은 report·beat·expire·propose·proposals·proposal_set·tally·tallies 중 하나여야 합니다");
     } catch (e) {
       return { result: { isError: true, content: [{ type: "text", text: `점검 기록 오류: ${e.message}` }] } };
     }
