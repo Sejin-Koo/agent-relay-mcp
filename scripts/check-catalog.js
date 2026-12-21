@@ -32,6 +32,13 @@ for (const [k, v] of Object.entries(cat.icons || {})) if (!/^\s*<svg[\s>]/i.test
 if (errs.length) { console.error(errs.join("\n")); process.exit(1); }
 console.log(`catalog ${cat.version}: 에이전트 ${cat.agents.length}개, 도구 참조 모두 허용 목록 안`);
 
+// 옛 페이지 설정은 2026-10-24에 종료돼 어느 화면에도 가지 않는다. 여기를 고치면 '고쳤는데 반영되지 않은' 상태가 된다
+// (2026-12-19 공통 원칙 한 줄이 prompts.single·composite에만 들어가 사흘간 적용되지 않음). 공통 지침은 prompts_v2.base를 고친다.
+{
+  const sha = require("crypto").createHash("sha256").update(JSON.stringify(["ui", "theme", "groups", "agents", "servers", "prompts", "digests"].map(k => cat[k]))).digest("hex").slice(0, 16);
+  if (sha !== "479367482977b4b0") { console.error(`종료된 옛 페이지 설정(ui·theme·groups·agents·servers·prompts·digests)이 바뀌었습니다(${sha}). 새 페이지는 *_v2 키만 씁니다 — prompts_v2·agents_v2 등을 고치세요.`); process.exit(1); }
+}
+
 // ---------- 새 페이지(v2) 설정 검사 ----------
 if (cat.agents_v2) {
   const e2 = [];
@@ -82,6 +89,19 @@ if (cat.agents_v2) {
     }
     if (a.consultable !== undefined && typeof a.consultable !== "boolean") e2.push(`${a.id}: consultable은 true|false`);
     if (a.hub === true && a.consultable !== false) e2.push(`${a.id}: 통합 에이전트(hub)는 consultable false여야 함(다른 에이전트가 되묻는 고리 방지)`);
+  }
+  // 첨부 형식 두 곳 대조(2026-12-22): 공통 지침의 '첨부 읽는 법'이 읽는다고 적은 형식은 페이지가 첨부로 받는 목록(attach.raw_ext)에도 있어야 한다.
+  // 지침만 고치면 페이지가 그 파일을 '지원하지 않는 형식'으로 빼고 첨부 없는 질문으로 보낸다(2026-12-19 RTF·DWG·동영상 실제 사고)
+  {
+    const how = (((cat.prompts_v2 || {}).base || {}).system || []).find(l => typeof l === "string" && l.includes("첨부 읽는 법")) || "";
+    const KNOWN = ["7z", "rar", "eml", "rtf", "dwg", "dxf", "tiff", "mp3", "m4a", "wav", "aac", "ogg", "flac", "opus", "mp4", "mov", "webm"];
+    const said = KNOWN.filter(e => new RegExp("(^|[^a-z0-9])" + e + "([^a-z0-9]|$)", "i").test(how));
+    for (const a of cat.agents_v2) {
+      const raw = a.attach && a.attach.raw_ext;
+      if (!a.bg_xfer || !Array.isArray(raw) || !raw.includes("7z")) continue; // 공통 목록을 쓰는 에이전트만(문서 번역·영업 증빙은 자체 목록)
+      const miss = said.filter(e => !raw.includes(e));
+      if (miss.length) e2.push(`${a.id}: 지침은 읽는다고 하는데 첨부로 받지 않는 형식 ${miss.join("·")} — attach.raw_ext에 더하세요`);
+    }
   }
   if (cat.prompts_v2 && cat.prompts_v2.report && !Array.isArray(cat.prompts_v2.report)) e2.push("prompts_v2.report는 문장 배열");
   const P2 = cat.prompts_v2 || {};
