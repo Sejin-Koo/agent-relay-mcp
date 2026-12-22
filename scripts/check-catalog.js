@@ -121,6 +121,7 @@ if (cat.agents_v2) {
     const amf = cat.features.att_max_files, amm = cat.features.att_max_mb;
     if (amf !== undefined && !(Number.isInteger(amf) && amf >= 1 && amf <= 1000)) e2.push("features.att_max_files는 1~1000 정수");
     if (amm !== undefined && !(Number.isInteger(amm) && amm >= 1 && amm <= 200)) e2.push("features.att_max_mb는 1~200 정수");
+    if (cat.features.att_local_read !== undefined && !["pc", true, false].includes(cat.features.att_local_read)) e2.push("features.att_local_read는 \"pc\"|true|false");
     if (cat.features.mv_open !== undefined && !["copy", "link", "auto"].includes(cat.features.mv_open)) e2.push("features.mv_open은 copy|link|auto");
     const qm = cat.features.queue_max;
     if (qm !== undefined && !(Number.isInteger(qm) && qm >= 1 && qm <= 10)) e2.push("features.queue_max는 1~10 정수");
