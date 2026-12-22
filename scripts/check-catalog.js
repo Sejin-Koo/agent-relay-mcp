@@ -360,6 +360,8 @@ if (cat.agents_v2) {
       if (tu !== pu) e2.push(`번역 절차 동기화: doctrans와 paper의 use.translate 도구 목록이 다릅니다`);
     }
   }
+  // 지침이 열려 있지 않은 도구를 쓰라고 하거나, 배정된 도구를 '없다'고 적었는지(guide-lint.js, 2026-12-22)
+  e2.push(...require("./guide-lint").lint(cat, ROUTE));
   if (e2.length) { console.error(e2.join("\n")); process.exit(1); }
   console.log(`새 페이지 설정: 에이전트 ${cat.agents_v2.length}개, 출처 ${Object.keys(src).length}개, 공지 ${(cat.notices || []).length}건 검사 통과`);
 }
