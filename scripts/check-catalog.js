@@ -105,6 +105,12 @@ if (cat.agents_v2) {
   }
   if (cat.prompts_v2 && cat.prompts_v2.report && !Array.isArray(cat.prompts_v2.report)) e2.push("prompts_v2.report는 문장 배열");
   const P2 = cat.prompts_v2 || {};
+  // 질문지 형식 우선 규칙은 답변 지침(base.system)과 파일 원고 정리 지침(doc.rules) 두 곳에 있어야 한다. 답변만 지키고 'Word로 받기'가
+  // 보고서로 다시 써서 표·열·시각 줄이 바뀐 사고(2026-12-22 set11). 답변 형식을 정하는 규칙을 새로 넣을 때도 doc.rules를 함께 본다.
+  {
+    const has = a => Array.isArray(a) && a.some(l => typeof l === "string" && l.includes("질문지") && /형식/.test(l));
+    if (has((P2.base || {}).system) && !has((P2.doc || {}).rules)) e2.push("질문지 형식 우선 규칙이 prompts_v2.base.system에만 있고 prompts_v2.doc.rules에 없음 — 파일로 받을 때 형식이 바뀝니다");
+  }
   if (P2.figure && !(Array.isArray(P2.figure) && P2.figure.every(x => typeof x === "string"))) e2.push("prompts_v2.figure는 문장 배열");
   if (P2.runner) {
     for (const k of ["main", "consult", "doc", "trigger_prompt"]) if (!(Array.isArray(P2.runner[k]) && P2.runner[k].length && P2.runner[k].every(x => typeof x === "string"))) e2.push(`prompts_v2.runner.${k}는 문장 배열`);
