@@ -14,6 +14,8 @@
   페이지 사본에는 이 두 도구 이름만 들어 있으므로 **에이전트 추가·삭제, 도구 배정, 규칙 수정은 이 파일만 고쳐 push하면 사본에도 반영된다.**
 - 고친 뒤에는 `version` 값을 올리고 `node scripts/check-catalog.js`로 배정된 도구가 모두 허용 목록 안에 있는지 확인한다.
 - 지침·도구 안내에 `도구(인자=값)`으로 적은 인자 이름은 `node scripts/check-tool-args.js`가 배포된 중계 서버의 실제 도구 스키마와 대조한다(키는 환경변수 `RELAY_KEY`·`RELAY_PAGE_KEY`, 또는 `relay_config {part:"tools"}` 결과 파일 경로). PR·main push 때 GitHub Actions(`.github/workflows/check.yml`)가 두 검사를 함께 돌린다.
+- 지침과 도구가 어긋나는지(2026-12-22): `check-catalog`가 `scripts/guide-lint.js`로 ① `이름(` 꼴로 적힌 열려 있지 않은 도구 ② "find_tools로 ○○ 도구를 찾아"인데 그 도구가 열려 있지 않음 ③ 배정된 도구로 되는 것을 "배정 도구에 없다"·"닫혀 있음"으로 적음을 잡는다. 도구 이름 대신 새 표현을 쓰면 `TOPICS`에 대응 도구를 한 줄 더한다.
+- **도구를 고치거나 열고 닫을 때는 `node scripts/tool-mentions.js <도구>`로 그 도구를 언급한 에이전트 지침을 모두 보고 함께 고친다.** 자동 점검도 도구 설명·인자가 바뀐 날 언급한 에이전트를 개선 목록에 올린다.
 - 자동 점검(2026-11-08): 비공개 저장소 `agent-relay-monitor`의 GitHub Actions가 매일 20:00(한국시간) 도구를 시험 호출하고 도구 인자 변경을 감지한다. 점검 키는 환경변수 `RELAY_MONITOR_KEYS`(MCP_GATE_KEYS와 별도)에 두며, 이 키의 호출은 사용량 합계에 넣지 않고 실패만 '개선 필요 오류'에 남긴다. 점검 완료·인자 변경은 `relay_monitor`(점검 키·관리자 전용)로 기록하고, `relay_usage {group_by:"issues"}` 맨 위에 마지막 실행 시각이 나온다(48시간 넘으면 경고).
 - 20:00 점검 시작(2026-11-20): GitHub 예약 실행이 4~8시간씩 밀려 `vercel.json` crons(UTC 11:00)가 `api/monitor-dispatch.js`를 부르고, 이 함수가 GitHub API workflow_dispatch로 점검을 바로 시작한다. 환경변수 `MONITOR_DISPATCH_TOKEN`(fine-grained, agent-relay-monitor 하나, Actions 읽기·쓰기), 선택 `CRON_SECRET`. 중복 시작 방지(Redis `mon:dispatch` 6시간), 결과는 `mon:dispatch:last`. 점검 저장소의 GitHub 예약 실행은 예비로 남고 14시간 안에 이 실행이 있었으면 건너뛴다.
 - 끊긴 평가기준일 건너뛰기(2026-11-20): `splitRetry` 도구(valuation_get_data)가 같은 평가기준일에서 모든 종목 504·끊김이면 Redis `cut:<도구>:<YYYYMMDD>`에 표시하고 `SPLIT_SKIP_TTL_SEC`(기본 6시간) 동안 뒤 서버를 부르지 않고 종목별 `{code, error}` 대체 안내를 바로 돌려준다. 자동 점검 키는 건너뛰지 않는다.
