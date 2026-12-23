@@ -1,7 +1,7 @@
 {
  "skill": "sys-file-builder",
- "version": "2026-12-18.1",
- "copied": "2026-12-18",
+ "version": "2026-12-23.1",
+ "copied": "2026-12-23",
  "files": {
   "build.js": "48a8da889ef9fe9fbed9680f50d6e4cde8931f9017673a70aad7b27a4dd04b2d",
   "butterfly.js": "18e0ed129179e44956ffe7ab24c1d25660b6a21a7b756c85f3c7cd6f932a1a4a",
@@ -15,6 +15,7 @@
   "png-input.js": "41cf78fc616f4cc4717f3e12a15e6f16e9e11dd67c73b8e6e5096cd6d779a43c",
   "pptx-chart.js": "6f901f5f799bf0e4053d89999f7e1f6709fe05ba0e422fbd42b837ef86d43f0d",
   "pptx-native-chart.js": "6072a1ff19ee1d80a9a61fb0b98fd41e980dcea6ff577c12f40b51792b1d2b34",
+  "toc.js": "54f0d188718f2299c2de2ae19539686f4dc8b1bb4871f9be22682051cdc9e7ca",
   "xlsx-bar.js": "10a5c741ff184e0540ebb6f3b3855c6cb0248e29a1b19cf03d34885ec7828d18",
   "xlsx-chart.js": "54b577c2c479a5b5403cfb43af4e1e1c0241b8f836817b2cdb19760e0969feae",
   "xlsx-generic.js": "532db86f9f5ae54dd52438c2c2302405fef4961e8f14b8f0ce6bbb0c069f3a9d",
