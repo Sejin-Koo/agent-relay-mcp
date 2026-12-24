@@ -127,6 +127,9 @@ if (cat.agents_v2) {
     const amf = cat.features.att_max_files, amm = cat.features.att_max_mb;
     if (amf !== undefined && !(Number.isInteger(amf) && amf >= 1 && amf <= 1000)) e2.push("features.att_max_files는 1~1000 정수");
     if (amm !== undefined && !(Number.isInteger(amm) && amm >= 1 && amm <= 200)) e2.push("features.att_max_mb는 1~200 정수");
+    if (cat.features.review_once !== undefined && typeof cat.features.review_once !== "boolean") e2.push("features.review_once는 true|false");
+    const mss = cat.features.ms_same;
+    if (mss !== undefined && mss !== false && !(mss && typeof mss === "object" && !Array.isArray(mss) && Object.entries(mss).every(([k, v]) => ["docx", "pptx", "pdf", "hwpx"].includes(k) && ["docx", "pptx", "pdf", "hwpx"].includes(v) && k !== v))) e2.push("features.ms_same은 false 또는 {형식: 원고를 함께 쓸 형식}");
     if (cat.features.att_local_read !== undefined && !["pc", true, false].includes(cat.features.att_local_read)) e2.push("features.att_local_read는 \"pc\"|true|false");
     if (cat.features.mv_open !== undefined && !["copy", "link", "auto"].includes(cat.features.mv_open)) e2.push("features.mv_open은 copy|link|auto");
     const qm = cat.features.queue_max;
