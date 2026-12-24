@@ -1,7 +1,7 @@
 {
- "version": "2026-12-23.1",
- "page_latest": "25.3",
- "page_published": "2026-12-22 19:36",
+ "version": "2026-12-24.1",
+ "page_latest": "25.4",
+ "page_published": "2026-12-24 09:56",
  "page_version": {
   "_설명": "머리글 판 번호 — 19판 이하 사본용(서버가 판별로 채움, api/mcp.js applyPageVersion). 20판부터는 페이지가 page_latest와 ui_v2.msgs ver_*로 직접 그린다. 자리표시 {page}·{latest}·{url}(ui_v2.version_url). 원본을 새 판으로 게시하면 page_latest를 올리고 설정 version도 올린다",
   "native_min": "20",
@@ -1046,6 +1046,7 @@
    "frv_note_check": "Office 화면 확인: {shown}쪽",
    "frv_note_ok": "Office 화면 확인: {shown}쪽, 문제 없음",
    "frv_note_issues": ", 원고로 못 고친 문제 {issues}건(관리자에게 전달됨)",
+   "frv_same": "앞서 Office 화면으로 확인한 원고로 만들었습니다",
    "frv_skip": "Office 화면 확인을 하지 못해 처음 만든 파일로 저장했습니다{why}",
    "deep_label": "심층 검토",
    "plan_title": "작업 배정",
@@ -5309,6 +5310,8 @@
   "fig_upload": true,
   "ms_keep": true,
   "ms_keep_days": 7,
+  "ms_same": {"pdf": "docx"},
+  "review_once": true,
   "version_latest": false,
   "fig_xlsx": true,
   "bg_start_min": 5,
