@@ -5,7 +5,6 @@
 // 지침이 도구 이름 대신 쓰는 말 → 그 일을 하는 도구. "find_tools로 ○○ 도구를 찾아"의 ○○와 "배정 도구에 없다" 목록의 낱말을 여기서 찾는다.
 // 새 표현을 쓰면 여기 한 줄 더한다(없으면 check-catalog가 알려 준다).
 const TOPICS = [
-  [/전자입찰/, ["kepco_search_contracts"]],
   [/한전 전력 ?사용량|전력 ?사용량 (?:도구|자료)/, ["kepco_get_data"]],
   [/신용스프레드|회사채 (?:금리|수익률)/, ["ecos_get_market_rates"]],
   [/특허 상세 검색/, ["search_patents_advanced"]],
