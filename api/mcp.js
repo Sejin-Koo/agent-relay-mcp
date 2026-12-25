@@ -1028,14 +1028,16 @@ async function usageReport(args) {
 // 본문이 페이지에 전달되지 않았다. 글이 JSON 이 아니고 구조화 결과보다 내용이 많으면 글을 text 로 함께 넣는다.
 function attachText(result) {
   try {
-    if (!result || result.isError) return result;
+    if (!result) return result;
     const sc = result.structuredContent;
     if (!sc || typeof sc !== "object" || Array.isArray(sc)) return result;
     const text = (result.content || []).filter(c => c && c.type === "text" && c.text).map(c => c.text).join("\n");
     if (!text) return result;
     const head = text.trim()[0];
     if (head === "{" || head === "[") { try { JSON.parse(text); return result; } catch (e) { /* 글이다 */ } }
-    if (JSON.stringify(sc).length >= text.length * 0.6) return result; // 구조화 결과가 이미 내용을 담고 있다
+    // 오류 결과는 길이를 견주지 않고 사유가 빠졌으면 늘 붙인다 — 긴 주소만 든 구조화 결과가 사유 글보다 길어
+    // 에이전트가 왜 실패했는지 모른 채 같은 호출을 되풀이한 사례(2026-12-25, fetch_page HTTP 403)
+    if (result.isError ? JSON.stringify(sc).includes(JSON.stringify(text).slice(1, -1).slice(0, 40)) : JSON.stringify(sc).length >= text.length * 0.6) return result; // 구조화 결과가 이미 내용을 담고 있다
     const key = sc.text === undefined ? "text" : "content_text";
     return Object.assign({}, result, { structuredContent: Object.assign({}, sc, { [key]: text }) });
   } catch (e) {
