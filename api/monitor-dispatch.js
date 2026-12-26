@@ -1,6 +1,6 @@
-// 매일 20:00(한국시간) 자동 점검(비공개 저장소 agent-relay-monitor의 daily-check)을 바로 시작시킨다.
+// 평일 20:00(한국시간 — 토·일은 원천 기관 점검이 많아 쉼, 2026-12-26 사용자 결정) 자동 점검(비공개 저장소 agent-relay-monitor의 daily-check)을 바로 시작시킨다.
 // GitHub 예약 실행(schedule)은 4~8시간씩 밀려 20:00 점검이 다음 날 새벽 4시대에 돌았다(2026-11-18~20 실측) —
-// 그래서 22:00 개선 목록 자동 처리가 그날 점검 결과를 못 봤다. Vercel 예약 실행(vercel.json crons, UTC 11:00)이
+// 그래서 22:00 개선 목록 자동 처리가 그날 점검 결과를 못 봤다. Vercel 예약 실행(vercel.json crons, 월~금 UTC 11:00)이
 // 이 주소를 부르면 GitHub API workflow_dispatch로 바로 시작한다(2026-11-20 사용자 결정).
 //   토큰: 환경변수 MONITOR_DISPATCH_TOKEN — fine-grained 토큰, 대상 저장소 agent-relay-monitor 하나, 권한 Actions 읽기·쓰기만.
 //   CRON_SECRET이 있으면 Vercel이 보내는 Authorization: Bearer <값>만 받는다. 없어도 하루 한 번만 시작되도록

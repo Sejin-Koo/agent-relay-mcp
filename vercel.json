@@ -14,7 +14,7 @@
   "crons": [
     {
       "path": "/api/monitor-dispatch",
-      "schedule": "0 11 * * *"
+      "schedule": "0 11 * * 1-5"
     }
   ]
 }

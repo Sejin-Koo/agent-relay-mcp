@@ -617,9 +617,12 @@ async function issueReport(which) {
   try {
     const b = await usage.readMonitorBeat();
     if (b && b.at) {
-      const hrs = (Date.now() - new Date(b.at).getTime()) / 3600000;
+      // 점검은 평일에만 돈다 — 토·일(한국시간)에 지난 시간은 빼고 센다
+      const from = new Date(b.at).getTime();
+      let hrs = 0;
+      for (let t = from; t < Date.now() && hrs < 1000; t += 3600000) { const w = new Date(t + 9 * 3600000).getUTCDay(); if (w !== 0 && w !== 6) hrs++; }
       const nums = ["tested", "failed", "source_down", "skipped", "changed"].filter(k => b[k] !== undefined && !(k === "source_down" && !b[k])).map(k => `${{ tested: "시험", failed: "실패", source_down: "원천 장애로 차단 중", skipped: "건너뜀", changed: "인자 변경" }[k]} ${b[k]}`).join(", ");
-      beatLine = `자동 점검 마지막 실행: ${kst(b.at)}${nums ? ` (${nums})` : ""}${hrs > 48 ? " — ⚠ 48시간 넘게 실행되지 않음(점검 저장소의 Actions 확인 필요)" : ""}`;
+      beatLine = `자동 점검 마지막 실행: ${kst(b.at)}${nums ? ` (${nums})` : ""}${hrs > 48 ? " — ⚠ 평일 기준 48시간 넘게 실행되지 않음(점검 저장소의 Actions 확인 필요)" : ""}`;
     } else beatLine = "자동 점검 실행 기록 없음";
   } catch (e) { beatLine = ""; }
   // 한전 원천 자동 차단 상태(바뀔 때마다 이력이 쌓임 — 개선 목록·밤 10시 메일에 한 줄로 보이게, 2026-12-01 사용자 결정)
