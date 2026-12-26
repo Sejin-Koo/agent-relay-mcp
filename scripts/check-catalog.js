@@ -25,12 +25,12 @@ for (const a of cat.agents) {
   } else if (Array.isArray(a.tools)) {
     a.tools.forEach(t => names.push(t.name));
   } else errs.push(`${a.id}: tools·use 둘 다 없음`);
-  names.forEach(n => { if (!ROUTE[n]) errs.push(`${a.id}: 중계 서버 허용 목록에 없는 도구 ${n}`); });
+  // 종료된 옛 설정은 어느 페이지에도 내려가지 않으므로 도구가 열려 있는지는 보지 않는다(2026-12-26 — 도구를 닫을 때 고칠 수 없는 옛 설정에 걸림)
 }
 for (const k of ["single", "composite", "doc_on", "doc_off"]) if (cat.prompts && cat.prompts[k] && !Array.isArray(cat.prompts[k])) errs.push(`prompts.${k}는 줄 배열이어야 함`);
 for (const [k, v] of Object.entries(cat.icons || {})) if (!/^\s*<svg[\s>]/i.test(v) || v.length > 8000) errs.push(`icons.${k}: <svg>로 시작하는 8000자 이내 SVG여야 함`);
 if (errs.length) { console.error(errs.join("\n")); process.exit(1); }
-console.log(`catalog ${cat.version}: 에이전트 ${cat.agents.length}개, 도구 참조 모두 허용 목록 안`);
+console.log(`catalog ${cat.version}: 옛 설정 형식 확인(에이전트 ${cat.agents.length}개)`);
 
 // 옛 페이지 설정은 2026-10-24에 종료돼 어느 화면에도 가지 않는다. 여기를 고치면 '고쳤는데 반영되지 않은' 상태가 된다
 // (2026-12-19 공통 원칙 한 줄이 prompts.single·composite에만 들어가 사흘간 적용되지 않음). 공통 지침은 prompts_v2.base를 고친다.
