@@ -16,6 +16,7 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts || npm install --ignore-scripts
       - run: node scripts/check-catalog.js
+      - run: node scripts/test-arg-notes.js
       - run: node scripts/check-tool-args.js
         env:
           RELAY_KEY: ${{ secrets.RELAY_KEY }}

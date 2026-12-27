@@ -13,7 +13,7 @@ const xfer = require("../lib/xfer");
 // 이 서버가 직접 수행하는 도구 묶음(backends.js의 local 항목 module 이름) — 페이지 전용 파일 만들기·대화 옮기기(24.2판)·번역 파일 주고받기(24.11판)만 둔다
 const LOCAL = { files, move, xfer };
 const localOf = (b) => LOCAL[b.module];
-const { coerceArgs, missingRequired } = require("../lib/coerce");
+const { argNotes, coerceArgs, missingRequired } = require("../lib/coerce");
 const CATALOG = require("../lib/agents.json");
 
 const SERVER_INFO = { name: "agent-relay-mcp", version: "1.0.0" };
@@ -1048,6 +1048,16 @@ function attachText(result) {
   }
 }
 
+// 인자가 빠지거나 범위로 잘린 채 조회됐으면 결과에 밝힌다(lib/coerce.js argNotes)
+function withArgNotes(result, notes) {
+  if (!result || !notes || !notes.length) return result;
+  const text = `[인자 안내] ${notes.join(" / ")}`;
+  const out = Object.assign({}, result, { content: [{ type: "text", text }].concat(result.content || []) });
+  const sc = result.structuredContent;
+  if (sc && typeof sc === "object" && !Array.isArray(sc)) out.structuredContent = Object.assign({ 인자_안내: notes }, sc);
+  return out;
+}
+
 // ---------- 실패 상세: 오류 문구와 인자 요약 ----------
 // 담당 서버가 돌려준 오류 문구(JSON-RPC error 또는 isError 결과의 글)를 한 줄로 줄인다.
 function errTextOf(msg) {
@@ -1229,7 +1239,7 @@ async function callTool(params, caller, page, viaPage, agent) {
   // 실패 기록에는 보정 전 인자와 보정 내역을 함께 남긴다(보정이 인자를 지워 원인을 못 보는 일이 있었다 — 2026-11-07 {} 기록)
   const rawArgs = args;
   let fixNote = "";
-  let missing = [], schemaDef = null;
+  let missing = [], schemaDef = null, notes = [];
   try {
     const def = (await backendTools(id)).find(t => t.name === name);
     if (def) {
@@ -1241,6 +1251,8 @@ async function callTool(params, caller, page, viaPage, agent) {
       }
       args = fixed.args;
       missing = missingRequired(def.inputSchema, args, b.forceArgs);
+      // 페이지 코드가 부르는 숨은 도구(파일·그림·옮기기)는 결과를 코드가 읽으므로 붙이지 않는다
+      if (!b.hidden) notes = argNotes(def.inputSchema, rawArgs, args);
     }
   } catch (e) {
     console.log(`[coerce] tool=${name} 건너뜀: ${e.message}`);
@@ -1268,7 +1280,7 @@ async function callTool(params, caller, page, viaPage, agent) {
       console.log(`[call] caller=${caller} tool=${name} backend=${id} ms=${ms} ok=${!result.isError}`);
       await recordCallFor(caller, name, ms, !result.isError, page, agent);
       if (result.isError) await noteFail(caller, name, id, ms, errTextOf({ result }), failArgs, agent);
-      return { result };
+      return { result: withArgNotes(result, notes) };
     } catch (e) {
       const ms = Date.now() - t0;
       console.log(`[call] caller=${caller} tool=${name} backend=${id} ms=${ms} fail=${e.message}`);
@@ -1294,7 +1306,7 @@ async function callTool(params, caller, page, viaPage, agent) {
       const ms = Date.now() - t0;
       console.log(`[cut] caller=${caller} tool=${name} skip key=${ck} since=${mark.at}`);
       await recordCallFor(caller, name, ms, true, page, agent);
-      return { result: attachText(cutRows(b, b.splitRetry, args || {}, mark).result) };
+      return { result: withArgNotes(attachText(cutRows(b, b.splitRetry, args || {}, mark).result), notes) };
     }
   }
   try {
@@ -1309,7 +1321,7 @@ async function callTool(params, caller, page, viaPage, agent) {
     await recordCallFor(caller, name, ms, ok, page, agent);
     if (!ok) await noteFail(caller, name, id, ms, errTextOf(msg), failArgs, agent);
     if (msg.error) return { error: msg.error };
-    return { result: attachText(msg.result) };
+    return { result: withArgNotes(attachText(msg.result), notes) };
   } catch (e) {
     const ms = Date.now() - t0;
     console.log(`[call] caller=${caller} tool=${name} backend=${id} ms=${ms} fail=${e.message}`);
