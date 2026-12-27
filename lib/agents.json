@@ -1,5 +1,5 @@
 {
- "version": "2026-12-27.6",
+ "version": "2026-12-27.7",
  "page_latest": "25.4",
  "page_published": "2026-12-24 09:56",
  "page_version": {
@@ -5627,9 +5627,10 @@
   "get_ksd_corp_info": "{companyName | shortIsin, infoType(basic|stockChange)} 예탁결제원 기업기본정보·발행주식 변동(stockChange는 금융위 주식발행내역 전 기간을 함께 줌 — 건수·합계는 전체변동으로).",
   "krx_get_stock_daily": "{codes[](종목코드 6자리) | query(종목명), bas_dd(YYYYMMDD, 생략 시 최근 영업일), market} 종가·등락률·거래대금·시가총액·상장주식수. 응답의 사용기준일을 기준일로 쓴다.",
   "search_company": "{query(회사명·티커)} CIK 찾기.",
-  "get_company_filings": "{cik, formType(10-K|10-Q|8-K|20-F 등), limit} 공시 목록과 reportUrl·indexUrl.",
-  "get_company_facts": "{cik, concept} concept 생략 시 쓸 수 있는 US-GAAP 항목 목록, 지정 시 그 항목의 연도별 값.",
+  "get_company_filings": "{cik, formType(10-K|10-Q|8-K|20-F 등), limit, startdt, enddt} 공시 목록과 reportUrl·indexUrl. 맞는 건수·표시 기간·아직 찾지 않은 기간이 함께 온다 — 표시된 것이 전부가 아니면 limit이나 startdt·enddt(제출일)로 이어 찾고, 찾지 않은 기간을 공시 없음으로 쓰지 않는다.",
+  "get_company_facts": "{cik, concept, conceptContains, limit} concept 생략 시 쓸 수 있는 항목 목록(conceptContains에 이름 일부를 넣어 좁힘), 지정 시 그 항목의 기간별 값(분기·누적·연간이 섞여 있으니 start·end로 구분). 20-F·40-F를 내는 외국 회사와 IFRS 항목도 나온다.",
   "get_major_shareholders": "{cik, limit(기본 5)} Schedule 13D/13G 표지 발췌.",
+  "full_text_search": "{query, forms, startdt, enddt, from} SEC 공시 본문 검색. startdt만 줘도 오늘까지로 거른다. totalMatches보다 적게 왔으면 from으로 이어 받는다.",
   "get_filing_section": "{url(reportUrl), keyword, occurrenceIndex, charsAfter} 공시 문서의 섹션 발췌. keyword 생략 시 목차.",
   "search_naver": "{category(news|blog|cafearticle|kin|webkr|encyc), query, display(≤100), sort(sim|date), start_date·end_date(YYYY-MM-DD, 뉴스·블로그만)} 네이버 검색 결과(제목·요약·링크·날짜). 기간을 주면 최신순으로 약 1,100건까지 내려가며 기간 안 결과만 고른다 — 오래된 기간은 닿지 못할 수 있고(결과의 '가장 오래된 날짜'·유의사항 확인), 그때는 '없다'가 아니라 검색어를 그 시기 고유어로 좁히거나 web_search 기간 검색으로 찾는다. 뉴스는 미검증 정성정보로만 쓴다.",
   "search_kakao": "{category(web|blog|cafe|vclip|image|book), query, sort(accuracy|recency), page(≤50), size(≤50, 동영상 30, 이미지 80), target(책 검색에서만: title|isbn|publisher|person)} 카카오(다음) 검색 결과(제목·요약·링크·날짜). 이미지는 원본·썸네일 주소와 출처, 책은 저자·출판사·ISBN·정가·출간일을 준다. 네이버와 색인이 달라 다른 문서가 잡힌다. 웹문서·블로그·카페는 검색어에 site:도메인을 넣으면 그 사이트만 찾는다. 한 검색어로 받을 수 있는 범위(노출가능건수)는 대개 1,000건 안팎이다.",
