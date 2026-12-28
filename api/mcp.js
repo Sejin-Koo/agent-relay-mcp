@@ -1092,9 +1092,14 @@ function argSummary(args) {
 // 점검 키의 504는 외부 서버 자체 장애로 보고 목록에 올린다.
 const SPLIT_TOOLS = new Set(Object.values(BACKENDS).map(b => b && b.splitRetry && b.splitRetry.tool).filter(Boolean));
 const EXT_NOT_READY_RE = /HTTP 504|처리 시간 한도|결과 없이 끊|응답을 해석하지 못/;
+// fetch_page의 없는 웹 주소(404·410 — 지워진 페이지·짐작한 주소)는 고칠 것이 없고 주소마다 새 원인으로 쌓인다 — 실패 상세·숫자에만 남기고
+// 오류 원인 목록에는 올리지 않는다(2026-12-28 사용자 결정). 자동 점검은 열리는 것을 확인한 주소로 시험하므로 점검 키의 404는 올린다.
+// 올려 둔 첨부 원본이 지워진 경우와 PDF 쪽 그림 실패는 문구가 달라 종전대로 올라간다.
+const GONE_URL_RE = /이 주소에는 페이지가 없습니다\(HTTP 4(04|10)|^(이 페이지를|직접 접속으로) 읽지 못했습니다\(.*직접 접속: HTTP 4(04|10)\b/;
+const isGoneUrl = (name, err) => name === "fetch_page" && GONE_URL_RE.test(String(err || ""));
 async function noteFail(caller, name, id, ms, err, args, agent) {
   console.log(`[fail] caller=${caller} tool=${name} backend=${id} ms=${ms} agent=${agent || "-"} err=${err} args=${argSummary(args)}`);
-  const noIssue = SPLIT_TOOLS.has(name) && !isMonitor(caller) && EXT_NOT_READY_RE.test(String(err || ""));
+  const noIssue = !isMonitor(caller) && ((SPLIT_TOOLS.has(name) && EXT_NOT_READY_RE.test(String(err || ""))) || isGoneUrl(name, err));
   await usage.recordFailure({ caller, tool: name, backend: id, agent: agent || "", ms, err, args: argSummary(args) }, { noIssue });
 }
 
