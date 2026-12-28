@@ -317,7 +317,8 @@ const CALL_TOOL = {
     pk: { type: "string", description: "페이지 내부 값(페이지가 채운다)" },
     agent: { type: "string", description: "페이지 내부 값(사용 기록용 에이전트 id — 페이지가 채운다)" },
     via: { type: "string", description: "페이지 내부 값(다른 에이전트가 맡겨서 부를 때 맡긴 에이전트 id — 사용 기록용)" },
-    rm: { type: "string", description: "클라우드 실행기 내부 값(실행기 세션의 모델 id — 사용 기록용)" }
+    rm: { type: "string", description: "클라우드 실행기 내부 값(실행기 세션의 모델 id — 사용 기록용)" },
+    expect_error: { type: "boolean", description: "자동 점검 내부 값(오류 안내가 나와야 정상인 결과 확인 호출 — 점검 키에서만 쓰이며, 그 오류는 개선 목록에 올리지 않음)" }
   }, required: ["tool"], additionalProperties: false }
 };
 // 공지는 받는 사람과 페이지에 맞는 것만 내려보낸다. audience: "all"(기본) | "v1"(옛 페이지) | "v2"(새 페이지) | 키 식별자 배열
@@ -1097,9 +1098,11 @@ const EXT_NOT_READY_RE = /HTTP 504|처리 시간 한도|결과 없이 끊|응답
 // 올려 둔 첨부 원본이 지워진 경우와 PDF 쪽 그림 실패는 문구가 달라 종전대로 올라간다.
 const GONE_URL_RE = /이 주소에는 페이지가 없습니다\(HTTP 4(04|10)|^(이 페이지를|직접 접속으로) 읽지 못했습니다\(.*직접 접속: HTTP 4(04|10)\b/;
 const isGoneUrl = (name, err) => name === "fetch_page" && GONE_URL_RE.test(String(err || ""));
-async function noteFail(caller, name, id, ms, err, args, agent) {
-  console.log(`[fail] caller=${caller} tool=${name} backend=${id} ms=${ms} agent=${agent || "-"} err=${err} args=${argSummary(args)}`);
-  const noIssue = !isMonitor(caller) && ((SPLIT_TOOLS.has(name) && EXT_NOT_READY_RE.test(String(err || ""))) || isGoneUrl(name, err));
+// expectErr: 자동 점검의 결과 확인(probes.js expectError)이 일부러 오류 안내를 받는 호출 — 안내가 나오는 것이 정상이므로
+// 개선 목록에 올리지 않는다(점검 키에서만. 안내가 빠지는 회귀는 점검이 '결과 확인 실패'로 따로 올린다 — 2026-12-28)
+async function noteFail(caller, name, id, ms, err, args, agent, expectErr) {
+  console.log(`[fail] caller=${caller} tool=${name} backend=${id} ms=${ms} agent=${agent || "-"}${expectErr ? " expect_error" : ""} err=${err} args=${argSummary(args)}`);
+  const noIssue = (isMonitor(caller) && !!expectErr) || (!isMonitor(caller) && ((SPLIT_TOOLS.has(name) && EXT_NOT_READY_RE.test(String(err || ""))) || isGoneUrl(name, err)));
   await usage.recordFailure({ caller, tool: name, backend: id, agent: agent || "", ms, err, args: argSummary(args) }, { noIssue });
 }
 
@@ -1110,7 +1113,8 @@ async function recordCallFor(caller, ...rest) {
 }
 
 // ---------- tools/call: 담당 서버로 그대로 넘긴다 ----------
-async function callTool(params, caller, page, viaPage, agent) {
+async function callTool(params, caller, page, viaPage, agent, opts) {
+  const expectErr = !!(opts && opts.expectError);
   const name = params && params.name;
   if (name === "relay_usage") {
     if (!isAdmin(caller)) return { error: { code: -32602, message: `이 서버에서 쓸 수 없는 도구입니다: ${name}` } };
@@ -1222,7 +1226,7 @@ async function callTool(params, caller, page, viaPage, agent) {
       return { result: { isError: true, content: [{ type: "text", text: "arguments는 JSON 객체여야 합니다" }] } };
     }
     const ag = a.agent ? String(a.agent).slice(0, 40) : "";
-    const res = await callTool({ name: inner, arguments: innerArgs || {} }, caller, page, true, ag);
+    const res = await callTool({ name: inner, arguments: innerArgs || {} }, caller, page, true, ag, { expectError: isMonitor(caller) && a.expect_error === true });
     // 결과에 붙은 그림(쪽 그림 등) 장수·추정 토큰 — 사용자×에이전트×도구(2026-12-13)
     if (res && res.result && Array.isArray(res.result.content) && usage.configured() && !isMonitor(caller)) await imgcount.record(usage.pipeline, usage.kstDate(), caller, "agent", ag || "(미구분)", inner, res.result.content, usage.RETENTION_DAYS * 86400);
     if (a.via) await usage.recordVia(caller, String(a.via), ag, !!(res && res.result && !res.result.isError));
@@ -1275,7 +1279,7 @@ async function callTool(params, caller, page, viaPage, agent) {
     const text = `필수 인자가 비어 있습니다: ${want}. 받은 인자 이름: ${got}. 이 도구가 받는 인자 이름: ${Object.keys(schemaDef.properties).join(", ")}. 이름을 고쳐 다시 부르세요(같은 인자로 되풀이하지 마세요).`;
     const ms = Date.now() - t0;
     await recordCallFor(caller, name, ms, false, page, agent);
-    await noteFail(caller, name, id, ms, `필수 인자 누락: ${missing.join(", ")}`, failArgs, agent);
+    await noteFail(caller, name, id, ms, `필수 인자 누락: ${missing.join(", ")}`, failArgs, agent, expectErr);
     return { result: { isError: true, content: [{ type: "text", text }] } };
   }
   if (b.local) {
@@ -1284,7 +1288,7 @@ async function callTool(params, caller, page, viaPage, agent) {
       const ms = Date.now() - t0;
       console.log(`[call] caller=${caller} tool=${name} backend=${id} ms=${ms} ok=${!result.isError}`);
       await recordCallFor(caller, name, ms, !result.isError, page, agent);
-      if (result.isError) await noteFail(caller, name, id, ms, errTextOf({ result }), failArgs, agent);
+      if (result.isError) await noteFail(caller, name, id, ms, errTextOf({ result }), failArgs, agent, expectErr);
       return { result: withArgNotes(result, notes) };
     } catch (e) {
       const ms = Date.now() - t0;
@@ -1324,7 +1328,7 @@ async function callTool(params, caller, page, viaPage, agent) {
     const ms = Date.now() - t0;
     console.log(`[call] caller=${caller} tool=${name} backend=${id} ms=${ms} ok=${ok}`);
     await recordCallFor(caller, name, ms, ok, page, agent);
-    if (!ok) await noteFail(caller, name, id, ms, errTextOf(msg), failArgs, agent);
+    if (!ok) await noteFail(caller, name, id, ms, errTextOf(msg), failArgs, agent, expectErr);
     if (msg.error) return { error: msg.error };
     return { result: withArgNotes(attachText(msg.result), notes) };
   } catch (e) {
