@@ -788,7 +788,8 @@ async function openReport(from, to) {
 
 // 질문 수·경유 호출 집계 — 질문 내용은 기록하지 않고 건수만 센다(페이지 17판부터)
 async function questionReport(from, to, by) {
-  const all = await usage.readUsage(from, to);
+  // 자동 점검 키로 돌린 답변 비교 시험의 질문은 실제 사용이 아니므로 뺀다(2026-12-29 — 섞여 있어 질문당 조회 수가 실제보다 작게 계산된 일이 있었음)
+  const all = (await usage.readUsage(from, to)).filter(r => !isMonitor(r.caller));
   const agName = id => { const ag = ((CATALOG && CATALOG.agents_v2) || []).find(x => x.id === id); return ag ? ag.name : ""; };
   const names = await usage.readNames();
   const agg = new Map();
@@ -1251,6 +1252,8 @@ async function callTool(params, caller, page, viaPage, agent, opts) {
     if (!pageOk(ca)) { console.log(`[pagekey] reject tool=relay_config caller=${caller} why=${pageRejectWhy(ca)}`); return { result: { isError: true, content: [{ type: "text", text: PAGE_ONLY_MSG }] } }; }
     if (!ca.part || ca.part === "catalog") await usage.recordOpen(caller, ca.page);
     if (ca.part === "q") {
+      // 자동 점검 키(답변 비교 시험)는 질문 수에 넣지 않는다 — 조회 호출도 사용량 합계에서 빠지는 것과 같게
+      if (isMonitor(caller)) return { result: { content: [{ type: "text", text: "ok" }], structuredContent: { ok: true } } };
       // 답변은 작업 실행기에서만(features.bg_only): 25.4판 이하 사본의 화면 실행은 안내문만 나가므로 '답하지 않음'으로 센다
       const oldFg = ca.mode !== "bg" && ca.mode !== "no" && bgOnlyOld(ca.page);
       await usage.recordQuestion(caller, ca.agent, oldFg ? "no" : ca.mode, ca.sm, oldFg ? "old_page_" + String(ca.page).slice(0, 8) : ca.why);
