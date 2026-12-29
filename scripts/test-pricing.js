@@ -29,17 +29,23 @@ const pricing = require("../lib/pricing"), usage = require("../lib/usage");
   assert.deepEqual(pricing.parse(table(4, 2)), { "claude-opus-5-6": 4, "claude-opus-5-5": 4, "claude-opus-4": 15, "claude-sonnet-5-6": 2, "claude-haiku-5-5": 0.1 });
   assert.throws(() => pricing.parse("| Model | Price |\n|--|--|\n| Claude Opus 5.6 | $4 |"));
   // 날짜별 단가·없는 모델·변경일
-  const b = pricing.make({ last: { ok: true }, hist: [{ day: "2026-12-29", prices: { "claude-opus-5-6": 4, "claude-sonnet-5-6": 2 } }, { day: "2027-01-10", prices: { "claude-opus-5-6": 5, "claude-sonnet-5-6": 2, "claude-opus-6": 6 } }] });
+  const b = pricing.make({ last: { ok: true }, hist: [{ day: "2026-12-29", prices: { "claude-opus-5-6": 4, "claude-sonnet-5-6": 2 } }, { day: "2027-01-10", seen: "2027-01-03", prices: { "claude-opus-5-6": 5, "claude-sonnet-5-6": 2, "claude-opus-6": 6 } }] });
   assert.equal(b.at("claude-opus-5-6", "2026-12-15").usd, 4); assert.equal(b.at("claude-opus-5-6", "2027-01-09").usd, 4); assert.equal(b.at("claude-opus-5-6", "2027-01-10").usd, 5);
   assert.equal(b.at("claude-opus-6", "2027-01-01").usd, 6);
   const x = b.at("claude-opus-7", "2027-01-11"); assert.deepEqual([x.usd, x.exact, x.id], [6, false, "claude-opus-6"]);
-  assert.deepEqual(b.change("claude-opus-5-6"), { from: "2027-01-10", prev: 4 }); assert.deepEqual(b.change("claude-sonnet-5-6"), { from: "", prev: null });
+  assert.deepEqual(b.change("claude-opus-5-6"), { from: "2027-01-10", prev: 4, seen: "2027-01-03" }); assert.deepEqual(b.change("claude-sonnet-5-6"), { from: "", prev: null, seen: "" });
   // 읽기 → 바뀐 날만 기록 → 실패하면 마지막 단가 유지
   MD = table(4, 2); let k = await pricing.book(); assert.equal(mdCalls, 1); assert.equal(k.latest["claude-opus-5-6"], 4);
-  await pricing.book(); assert.equal(mdCalls, 1, "하루 안에는 다시 읽지 않음");
+  await pricing.book(); assert.equal(mdCalls, 1, "10분 안에는 다시 읽지 않음");
   mdFail = true; const f = await pricing.refresh(); assert.equal(f.ok, false); k = await pricing.book(); assert.equal(k.latest["claude-opus-5-6"], 4); assert.equal(k.last.ok, false); assert.ok(k.last.at);
   mdFail = false; MD = "형식 바뀜"; assert.equal((await pricing.refresh()).ok, false); assert.equal(Object.keys(DB["price:claude:hist"]).length, 1);
   MD = table(4, 2); assert.equal((await pricing.refresh()).ok, true);
+  // 10분이 지난 뒤 열면 다시 읽고, 바뀐 단가는 '이전 확인일'과 함께 남긴다
+  { const L = JSON.parse(DB["price:claude:last"]); L.try_at -= 11 * 60 * 1000; L.at = "2026-12-20 09:00"; DB["price:claude:last"] = JSON.stringify(L);
+    const H = DB["price:claude:hist"], d0 = Object.keys(H)[0]; H["2026-12-01"] = H[d0]; delete H[d0];
+    MD = table(5, 2); const n = mdCalls, z = await pricing.book(); assert.equal(mdCalls, n + 1); assert.equal(z.latest["claude-opus-5-6"], 5); assert.ok(!("_seen" in z.latest));
+    assert.deepEqual(z.change("claude-opus-5-6"), { from: usage.kstDate(), prev: 4, seen: "2026-12-20" }); assert.equal(z.at("claude-opus-5-6", "2026-12-25").usd, 4);
+    MD = table(4, 2); await pricing.refresh(); }
   // 그림 기록 → 모델별 환산
   const img = require("../lib/imgcount"), day = usage.kstDate(), png = (w, h) => { const q = Buffer.alloc(32); q[0] = 0x89; q[1] = 0x50; q.writeUInt32BE(w, 16); q.writeUInt32BE(h, 20); return { type: "image", data: q.toString("base64") }; };
   const put = async (who, ag, model) => { const r = await img.record(usage.pipeline, day, who, "agent", ag, "fetch_page", [png(1414, 2000)], 100); await usage.recordImageModel(day, who, ag, "fetch_page", model, r.tok); return r.tok; };
