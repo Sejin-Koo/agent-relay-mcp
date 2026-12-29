@@ -302,7 +302,8 @@ const CONFIG_TOOL = {
     part: { type: "string", enum: ["catalog", "tools", "rules", "q"], description: "tools면 도구 찾기용 전체 도구 목록만, rules면 agents에 적은 에이전트의 상세 지침만 돌려준다. q는 페이지가 질문 1건을 알리는 사용 기록용(질문 내용은 보내지 않음)" },
     agents: { type: "array", items: { type: "string" }, description: "part=rules일 때 지침을 받을 에이전트 id 목록" },
     agent: { type: "string", description: "part=q일 때 질문을 받은 에이전트 id(페이지가 채운다)" },
-    mode: { type: "string", enum: ["fg", "bg"], description: "part=q일 때 화면 실행(fg)·클라우드 실행(bg)" },
+    mode: { type: "string", enum: ["fg", "bg", "no"], description: "part=q일 때 화면 실행(fg)·클라우드 실행(bg)·답하지 않고 안내만 함(no)" },
+    why: { type: "string", description: "part=q, mode=no일 때 이유 코드(페이지 25.5판부터)" },
     sm: { type: "string", description: "part=q일 때 화면에서 고른 답변 모델 id(페이지 24.1판부터 — 사용 기록용)" }
   }, additionalProperties: false },
   annotations: { readOnlyHint: true }
@@ -339,6 +340,35 @@ function rulesForPage(text, page) {
   if (typeof text !== "string" || !/^\[!?bg\]/m.test(text)) return text;
   if (page && verGte(String(page), "24.12")) return text;
   return text.split("\n").filter(l => !l.startsWith("[bg]")).map(l => l.startsWith("[!bg]") ? l.slice(5) : l).join("\n");
+}
+// ---------- 답변은 작업 실행기에서만(2026-12-29 사용자 결정, features.bg_only) ----------
+// 25.5판부터는 페이지가 이유별 해결 방법(ui_v2.bg_guides)을 직접 보인다. 그 전 판은 페이지를 고칠 수 없으므로, 이 창에서 답하게 될 때(지침의 [!bg])
+// 모델이 받는 지침을 통째로 '해결 방법 안내문을 그대로 쓰라'(prompts_v2.fg_block)로 바꿔 보낸다. 작업 실행기에 가는 지침([bg])은 그대로다.
+const BG_ONLY_NATIVE = "25.5";
+function bgOnlyOld(page) {
+  const f = CATALOG.features || {}, fb = CATALOG.prompts_v2 && CATALOG.prompts_v2.fg_block;
+  return !!(page && f.bg_only === true && f.background !== false && fb && !verGte(String(page), BG_ONLY_NATIVE));
+}
+function applyBgOnlyOld(out, page) {
+  if (!out.prompts_v2) return;
+  const fb = out.prompts_v2.fg_block;
+  const pv = out.prompts_v2 = Object.assign({}, out.prompts_v2);
+  delete pv.fg_block; // 페이지에는 보내지 않는다
+  if (!bgOnlyOld(page) || !pv.base || !Array.isArray(pv.base.system)) return;
+  const sys = [];
+  pv.base.system.forEach(line => {
+    const flags = (/^(?:\[!?[a-z_]+\])+/.exec(String(line)) || [""])[0];
+    if (flags.includes("[!bg]")) return;
+    sys.push(flags.includes("[bg]") ? line : "[bg]" + line);
+  });
+  const files = verGte(String(page), "24.12") ? fb.files : fb.files_old;
+  fb.intro.forEach(l => sys.push("[!bg]" + l));
+  files.forEach(l => sys.push("[!bg][att]" + l));
+  fb.none.forEach(l => sys.push("[!bg][!att]" + l));
+  sys.push("[!bg]>>>");
+  // 첨부가 없을 때는 [att]가 꺼지도록 '첨부 없음' 안내를 비운다(이 창에서 답할 때만 쓰는 글)
+  pv.base = Object.assign({}, pv.base, { system: sys, attach_none: "", attach: "첨부 {{count}}개" });
+  if (out.ui_v2 && fb.msgs) out.ui_v2 = Object.assign({}, out.ui_v2, { msgs: Object.assign({}, out.ui_v2.msgs || {}, fb.msgs) });
 }
 function verGte(a, b) {
   const x = String(a).split("."), y = String(b).split(".");
@@ -470,6 +500,7 @@ async function configResult(args, caller) {
   delete out.recopy_notified; // 운영 현황 전용(사람 식별자) — 페이지에는 보내지 않는다
   if (page) out.notices = noticesFor(caller, page);
   if (page) applyPageVersion(out, page);
+  if (page) applyBgOnlyOld(out, page);
   // 판별 그림 지침(2026-11-24): prompts_v2.figure 줄 앞의 [p24.3]은 그 판 이상, [!p24.3]은 그 판 미만 페이지에만 보낸다(표시는 떼고) — 차트 서버 그림처럼
   // 새 판 페이지만 그릴 수 있는 블록을 옛 사본의 모델이 쓰지 않게 한다
   // 2026-11-24 확장: figure뿐 아니라 문서 원고 규칙(prompts_v2.doc의 배열 — pptx·rules 등)에도 같은 판 표시를 쓴다
@@ -535,7 +566,7 @@ const USAGE_TOOL = {
       to: { type: "string", description: "종료일 YYYY-MM-DD (기본: 오늘)" },
       user: { type: "string", description: "failures에서 이 사용자(게이트키 식별자)의 실패만 보기" },
       status: { type: "string", enum: ["open", "mine", "closed", "all"], description: "issues에서 open: 열린 항목 전체(직접 조치 필요·수정 대기·재발·확인 필요·관찰 중, 기본), mine: 사용자가 할 일만(직접 조치 필요·수정 대기), closed: 개선완료·조치불필요, all: 전체" },
-      group_by: { type: "string", enum: ["user", "user_tool", "day", "day_user", "user_page", "agent", "user_agent", "day_agent", "agent_tool", "failures", "issues", "opens", "questions", "agent_questions", "day_questions", "via", "web_paths", "day_web_paths", "web_vendor", "web_vendor_summary", "web_vendor_sources", "web_vendor_daily", "web_vendor_monthly", "web_vendor_estimate", "web_vendor_periods", "runners", "picks", "images", "day_images"], description: "집계 단위 — images: 사용자×경로(업무 에이전트/계정)×에이전트×도구별로 도구 결과에 붙은 그림(쪽 그림·문서 안 그림·Office 화면 등) 장수와 추정 토큰(28×28 화소 = 1토큰, 고해상도 단계 기준 장당 최대 4,784 — 표준 단계 모델이면 장당 최대 1,568), 업무 에이전트는 중계 서버가 relay_call 결과에서, 계정은 웹 읽기·Office 화면 확인·번역 서버가 자기 결과에서 셈(2026-12-13 이후분), day_images: 날짜×경로별 같은 값, picks: 사용자×화면에서 고른 답변 모델(클라우드·화면 질문 수, 마지막 고른 시각, 같은 모델 실행기의 조회 기록과 대조한 판정 — 페이지 24.1판 이후분), runners: 사용자×클라우드 실행기 모델(실행기가 스스로 밝힌 모델별 조회 호출 수·사용일수·마지막 시각, 2026-11-18 이후분. 기간 중 클라우드 실행 질문이 있는데 모델 기록이 없는 사람은 '(기록 없음)' 행), web_vendor_estimate: Nimble 이번 결제 주기 사용처별 추정 금액(출처 — 계정 채팅 Nimble 커넥터 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 공공데이터·건설 서버 — × 항목 — 검색 lite·fast·읽기 등, 성공 건수 × 단가)과 추정 합계·실제 차감액·차이·fast 검색 역산 단가, web_vendor_periods: Nimble 결제 주기별 추정 vs 실제(주기마다 쌓아 단가를 다듬음), web_vendor_daily: Tavily·Nimble 날짜별 사용(지난달 1일부터 — Nimble은 회사 일별 집계 UTC, Tavily는 매일 저장한 누적값의 전날 대비 차, 저장 시작 전 날짜는 비어 있음), web_vendor_monthly: 월별 합계(최근 3개월 — Tavily는 그 달 마지막 저장값, Nimble은 회사 월 합계, 커넥터 직접·전용 키·본인 키 구분), web_vendor_summary: Tavily·Nimble 서비스별 이번 달(1일~오늘) 사용·무료 제공(Tavily 매월 1,000)·Nimble 선불 충전 잔액·결제 주기 사용액·주기 끝 예상 사용액·누적 요청·월말 추정, web_vendor_sources: 같은 달의 출처별 내역(계정 채팅 커넥터 직접 호출 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 본인 키 서버 / 미분류 — 더하면 계정 전체), web_vendor: Tavily·Nimble 회사가 집계한 이번 달 사용량(계정 전체 / 웹 도구 서버 전용 키 / 그 밖 — 계정 채팅에서 Tavily·Nimble 커넥터를 직접 부른 것 등. Tavily는 크레딧, Nimble은 요청 수. from·to는 쓰지 않음), web_paths: 사용자×경로(계정 커넥터/업무 에이전트)별 웹 도구 호출과 Tavily·Nimble 외부 요청 수(웹 도구 서버 기록, 2026-11-07 이후분), day_web_paths: 날짜×경로별 같은 값, questions: 사용자×에이전트 질문 수(화면·클라우드 실행 구분, 페이지 17판 이후분 — 통합 질문과 개별 에이전트 중 어디에 묻는지 보는 용도), agent_questions: 에이전트별 질문 수·질문한 사용자 수, day_questions: 날짜×에이전트 질문 수, via: 맡긴 에이전트(주로 통합 질문)×맡은 에이전트별 조회 호출(맡은 에이전트 집계와 중복), opens: 사용자×페이지 버전별로 페이지를 연 기록(처음·마지막 연 날, 연 날수, 설정 받기 횟수 — 질문하지 않고 열어만 본 사본도 나옴, 2026-11-06 배포 이후분. 기간 중 연 기록이 없는 사람은 최근 90일 도구 호출 기록에서 마지막으로 쓴 판을 근거 '도구 호출'로 보탬(판 번호 없는 옛 호출뿐이면 '판 확인 불가'), 둘 다 없으면 '기록 없음' 행), issues: 실패 원인별 묶음(상태 확인 필요·재발·개선완료·조치불필요, status로 거름), failures: 실패한 호출 한 건씩(시각·사용자·에이전트·도구·소요·오류 문구·인자 요약, 2026-11-02 배포 이후 실패분부터), user: 사용자별(기본), user_tool: 사용자×도구, day: 날짜별, day_user: 날짜×사용자, user_page: 사용자×페이지 버전(v1 = 옛 페이지), agent: 에이전트별, user_agent: 사용자×에이전트, day_agent: 날짜×에이전트, agent_tool: 에이전트×도구(에이전트 구분은 에이전트 id를 함께 보내는 페이지 사본부터 기록되고, 그 전 호출은 (미구분))" }
+      group_by: { type: "string", enum: ["user", "user_tool", "day", "day_user", "user_page", "agent", "user_agent", "day_agent", "agent_tool", "failures", "issues", "opens", "questions", "agent_questions", "day_questions", "via", "web_paths", "day_web_paths", "web_vendor", "web_vendor_summary", "web_vendor_sources", "web_vendor_daily", "web_vendor_monthly", "web_vendor_estimate", "web_vendor_periods", "runners", "picks", "blocked", "images", "day_images"], description: "집계 단위 — images: 사용자×경로(업무 에이전트/계정)×에이전트×도구별로 도구 결과에 붙은 그림(쪽 그림·문서 안 그림·Office 화면 등) 장수와 추정 토큰(28×28 화소 = 1토큰, 고해상도 단계 기준 장당 최대 4,784 — 표준 단계 모델이면 장당 최대 1,568), 업무 에이전트는 중계 서버가 relay_call 결과에서, 계정은 웹 읽기·Office 화면 확인·번역 서버가 자기 결과에서 셈(2026-12-13 이후분), day_images: 날짜×경로별 같은 값, blocked: 사용자×이유별로 작업 실행기를 쓸 수 없어 답하지 않고 해결 방법만 안내한 질문 수(2026-12-29 이후분), picks: 사용자×화면에서 고른 답변 모델(클라우드·화면 질문 수, 마지막 고른 시각, 같은 모델 실행기의 조회 기록과 대조한 판정 — 페이지 24.1판 이후분), runners: 사용자×클라우드 실행기 모델(실행기가 스스로 밝힌 모델별 조회 호출 수·사용일수·마지막 시각, 2026-11-18 이후분. 기간 중 클라우드 실행 질문이 있는데 모델 기록이 없는 사람은 '(기록 없음)' 행), web_vendor_estimate: Nimble 이번 결제 주기 사용처별 추정 금액(출처 — 계정 채팅 Nimble 커넥터 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 공공데이터·건설 서버 — × 항목 — 검색 lite·fast·읽기 등, 성공 건수 × 단가)과 추정 합계·실제 차감액·차이·fast 검색 역산 단가, web_vendor_periods: Nimble 결제 주기별 추정 vs 실제(주기마다 쌓아 단가를 다듬음), web_vendor_daily: Tavily·Nimble 날짜별 사용(지난달 1일부터 — Nimble은 회사 일별 집계 UTC, Tavily는 매일 저장한 누적값의 전날 대비 차, 저장 시작 전 날짜는 비어 있음), web_vendor_monthly: 월별 합계(최근 3개월 — Tavily는 그 달 마지막 저장값, Nimble은 회사 월 합계, 커넥터 직접·전용 키·본인 키 구분), web_vendor_summary: Tavily·Nimble 서비스별 이번 달(1일~오늘) 사용·무료 제공(Tavily 매월 1,000)·Nimble 선불 충전 잔액·결제 주기 사용액·주기 끝 예상 사용액·누적 요청·월말 추정, web_vendor_sources: 같은 달의 출처별 내역(계정 채팅 커넥터 직접 호출 / 계정 웹 도구 커넥터 / 업무 에이전트 사용자별 / 본인 키 서버 / 미분류 — 더하면 계정 전체), web_vendor: Tavily·Nimble 회사가 집계한 이번 달 사용량(계정 전체 / 웹 도구 서버 전용 키 / 그 밖 — 계정 채팅에서 Tavily·Nimble 커넥터를 직접 부른 것 등. Tavily는 크레딧, Nimble은 요청 수. from·to는 쓰지 않음), web_paths: 사용자×경로(계정 커넥터/업무 에이전트)별 웹 도구 호출과 Tavily·Nimble 외부 요청 수(웹 도구 서버 기록, 2026-11-07 이후분), day_web_paths: 날짜×경로별 같은 값, questions: 사용자×에이전트 질문 수(화면·클라우드 실행 구분, 페이지 17판 이후분 — 통합 질문과 개별 에이전트 중 어디에 묻는지 보는 용도), agent_questions: 에이전트별 질문 수·질문한 사용자 수, day_questions: 날짜×에이전트 질문 수, via: 맡긴 에이전트(주로 통합 질문)×맡은 에이전트별 조회 호출(맡은 에이전트 집계와 중복), opens: 사용자×페이지 버전별로 페이지를 연 기록(처음·마지막 연 날, 연 날수, 설정 받기 횟수 — 질문하지 않고 열어만 본 사본도 나옴, 2026-11-06 배포 이후분. 기간 중 연 기록이 없는 사람은 최근 90일 도구 호출 기록에서 마지막으로 쓴 판을 근거 '도구 호출'로 보탬(판 번호 없는 옛 호출뿐이면 '판 확인 불가'), 둘 다 없으면 '기록 없음' 행), issues: 실패 원인별 묶음(상태 확인 필요·재발·개선완료·조치불필요, status로 거름), failures: 실패한 호출 한 건씩(시각·사용자·에이전트·도구·소요·오류 문구·인자 요약, 2026-11-02 배포 이후 실패분부터), user: 사용자별(기본), user_tool: 사용자×도구, day: 날짜별, day_user: 날짜×사용자, user_page: 사용자×페이지 버전(v1 = 옛 페이지), agent: 에이전트별, user_agent: 사용자×에이전트, day_agent: 날짜×에이전트, agent_tool: 에이전트×도구(에이전트 구분은 에이전트 id를 함께 보내는 페이지 사본부터 기록되고, 그 전 호출은 (미구분))" }
     },
     additionalProperties: false
   },
@@ -818,6 +849,22 @@ async function runnerReport(from, to) {
   const title = `클라우드 실행기 모델별 사용 ${from} ~ ${to} (한국시간) — 실행기가 스스로 밝힌 모델 기준(2026-11-18 이후분). '(선택 목록 밖)'은 페이지 모델 목록에 없는 모델로 돈 것(기본 실행기로 대신 실행), '(기록 없음)'은 클라우드 실행 질문은 있으나 모델 기록 전의 실행분`;
   return mdTable(title, head, out, { from, to, group_by: "runners", rows: out });
 }
+// 작업 실행기를 쓸 수 없어 답하지 않은 질문 — 사용자×이유×에이전트(2026-12-29)
+const BLOCK_WHY = { no_runner: "작업 실행기 없음", noraw: "첨부 원본 없음", files: "이 사본에서 처리 못 하는 첨부", xfer: "첨부 올리기 실패", long: "대화가 너무 김", quota: "대화 저장 공간 가득 참", write: "질문 저장 실패", nomcp: "커넥터를 쓸 수 없는 화면", nohist: "대화 저장소를 쓸 수 없는 화면", conn_denied: "예약 작업 사용 허용 안 됨", conn_auth: "예약 작업 연결 끊김", conn_none: "예약 작업 연결 없음", start: "실행기 시작 실패", config: "설정 받기 실패" };
+async function blockedReport(from, to) {
+  const all = await usage.readUsage(from, to), names = await usage.readNames(), agg = new Map();
+  for (const r of all) {
+    if (!r.tool.startsWith("@qn:")) continue;
+    const t = r.tool.slice(4), i = t.indexOf("|"), w = t.slice(0, i), ag = t.slice(i + 1), id = [r.caller, w, ag].join("\u0000");
+    const a = agg.get(id) || { user: r.caller, w, ag, n: 0, last: "" };
+    a.n += r.calls; if (r.date > a.last) a.last = r.date; agg.set(id, a);
+  }
+  const label = id => { const x = ((CATALOG && CATALOG.agents_v2) || []).find(v => v.id === id); return x ? x.name : id; };
+  const out = [...agg.values()].sort((x, y) => (x.user < y.user ? -1 : x.user > y.user ? 1 : y.n - x.n)).map(a => ({
+    "사용자": a.user, "사용자명": names[a.user] || "", "이유": BLOCK_WHY[a.w] || (a.w.startsWith("old_page_") ? `옛 판 사본(${a.w.slice(9)}판) — 이유는 기록되지 않음` : a.w), "에이전트명": label(a.ag), "질문": a.n, "마지막 날짜": a.last }));
+  return mdTable(`답하지 않고 해결 방법만 안내한 질문 ${from} ~ ${to} (한국시간, 2026-12-29 이후분) — 질문 내용은 기록하지 않음. '질문 수' 집계에는 들어가지 않음`,
+    ["사용자", "사용자명", "이유", "에이전트명", "질문", "마지막 날짜"], out, { from, to, group_by: "blocked", rows: out });
+}
 // 사용자×화면에서 고른 모델(페이지 24.1판부터) — 고른 모델의 실행기 기록이 있는지 함께 보여 '고른 모델 vs 실제 실행기'를 대조한다
 async function pickReport(from, to) {
   const all = await usage.readUsage(from, to);
@@ -950,6 +997,7 @@ async function usageReport(args) {
   if (by === "images" || by === "day_images") return imageReport(from, to, by);
   if (by === "runners") return runnerReport(from, to);
   if (by === "picks") return pickReport(from, to);
+  if (by === "blocked") return blockedReport(from, to);
   if (/^web_vendor/.test(by)) return webVendorReport(by);
   const all = await usage.readUsage(from, to);
   const isPage = r => r.tool.startsWith("@page:");
@@ -1203,7 +1251,9 @@ async function callTool(params, caller, page, viaPage, agent, opts) {
     if (!pageOk(ca)) { console.log(`[pagekey] reject tool=relay_config caller=${caller} why=${pageRejectWhy(ca)}`); return { result: { isError: true, content: [{ type: "text", text: PAGE_ONLY_MSG }] } }; }
     if (!ca.part || ca.part === "catalog") await usage.recordOpen(caller, ca.page);
     if (ca.part === "q") {
-      await usage.recordQuestion(caller, ca.agent, ca.mode, ca.sm);
+      // 답변은 작업 실행기에서만(features.bg_only): 25.4판 이하 사본의 화면 실행은 안내문만 나가므로 '답하지 않음'으로 센다
+      const oldFg = ca.mode !== "bg" && ca.mode !== "no" && bgOnlyOld(ca.page);
+      await usage.recordQuestion(caller, ca.agent, oldFg ? "no" : ca.mode, ca.sm, oldFg ? "old_page_" + String(ca.page).slice(0, 8) : ca.why);
       return { result: { content: [{ type: "text", text: "ok" }], structuredContent: { ok: true } } };
     }
     try {
