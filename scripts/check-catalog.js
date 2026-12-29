@@ -142,7 +142,21 @@ if (cat.agents_v2) {
     // 이전 대화 목록 접기(페이지 15판부터): 켜기·처음 상태(true면 접힌 채로 시작)
     // 머리글 판 번호(페이지 20판부터 페이지가 그림, 19판 이하는 서버 applyPageVersion): 끄기
     if (cat.features.version_tag !== undefined && typeof cat.features.version_tag !== "boolean") e2.push("features.version_tag는 true|false");
-    for (const k of ["version_latest", "bg_quiet", "bg_quiet_btns", "bg_late"]) if (cat.features[k] !== undefined && typeof cat.features[k] !== "boolean") e2.push(`features.${k}는 true|false`);
+    // 답변은 작업 실행기에서만(페이지 25.5판부터, 그 전 판은 서버가 지침을 안내문으로 바꿈 — api/mcp.js applyBgOnlyOld)
+    {
+      const G = cat.ui_v2 && cat.ui_v2.bg_guides, ACT = ["retry", "attach", "drop", "new_chat", "version", "setup", "perms", "history", "jobs", "runner"];
+      if (G !== undefined) for (const [k, g] of Object.entries(G)) {
+        if (!g || typeof g.title !== "string" || !Array.isArray(g.steps) || !g.steps.length || g.steps.length > 8 || g.steps.some(x => typeof x !== "string" || x.length > 600)) e2.push(`ui_v2.bg_guides.${k}: title과 steps(1~8개, 600자 이내)가 필요`);
+        for (const x of (g && g.actions) || []) if (!ACT.includes(x)) e2.push(`ui_v2.bg_guides.${k}: 모르는 단추 ${x}`);
+      }
+      if (cat.features.bg_only === true) {
+        if (!G || !G._default) e2.push("features.bg_only를 켜면 ui_v2.bg_guides._default가 필요");
+        const F = cat.prompts_v2 && cat.prompts_v2.fg_block;
+        if (!F || ["intro", "files_old", "files", "none"].some(k => !Array.isArray(F[k]) || !F[k].length)) e2.push("features.bg_only를 켜면 prompts_v2.fg_block(intro·files_old·files·none)이 필요");
+        if (!cat.prompts_v2.base || !(cat.prompts_v2.base.system || []).some(l => String(l).includes("[!bg]"))) e2.push("prompts_v2.base.system 형식 확인 필요");
+      }
+    }
+    for (const k of ["bg_only", "version_latest", "bg_quiet", "bg_quiet_btns", "bg_late"]) if (cat.features[k] !== undefined && typeof cat.features[k] !== "boolean") e2.push(`features.${k}는 true|false`);
     if (cat.features.bg_warn_min !== undefined && !(Number(cat.features.bg_warn_min) > 0 && (!cat.features.bg_stale_min || Number(cat.features.bg_warn_min) < Number(cat.features.bg_stale_min)))) e2.push("features.bg_warn_min은 0보다 크고 bg_stale_min보다 작은 수");
     // 받지 못한 파일 보관(페이지 19판부터): 켜기·받으면 지우기
     // 24.1판: 질문 넘기기 단계 기록(trace), 보낸 뒤 연결 상태 다시 확인(status_after_send), 휴대폰에서 보낸 뒤 키보드 내리기(blur_after_send)
